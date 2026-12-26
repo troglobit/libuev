@@ -35,6 +35,15 @@ All notable changes to the project are documented in this file.
   a watcher
 - Fix `uev_cron_init()` and `uev_signal_init()` leaving a closed file
   descriptor in the watcher on failure
+- Fix the examples: they tested the `events` mask with `==` and missed
+  errors, restarted I/O watchers on a failed descriptor in a busy loop,
+  opened the joystick in blocking mode, and `forky` left its child
+  running after exit.  They also did not build out of tree
+- Fix the documented command to build the joystick example, it failed
+  to link
+- Documentation: a peer `shutdown()` is reported as `UEV_RDHUP`, not
+  `UEV_HUP`, `uev_io_init()` does not take -1 for the descriptor, and
+  the interval of a cron watcher is in seconds
 
 
 [v2.4.1][] - 2024-01-04

@@ -18,6 +18,8 @@ All notable changes to the project are documented in this file.
   started, as documented, previously it never ran.  This means that
   `uev_cron_set(w, 0, 0)` no longer disarms a cron watcher, it runs it
   now.  Use `uev_cron_stop()` to stop it
+- The API documentation has moved to <https://troglobit.github.io/libuev/>
+  and is now grouped by topic, with a navigation tree and a search box
 
 ### Fixes
 - Fix `uev_io_set()` ignoring a new file descriptor, or new events, for

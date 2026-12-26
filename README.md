@@ -82,7 +82,7 @@ int main(void)
 Build & Install
 ---------------
 
-libuEv use the GNU configure and build system.  To try out the bundled
+libuEv uses the GNU configure and build system.  To try out the bundled
 examples, use the `--enable-examples` switch to the `configure` script.
 There is also a limited unit test suite that can be useful to learn how
 the library works.
@@ -98,7 +98,7 @@ sudo ldconfig
 The resulting .so library is ~23 kiB.
 
 To build from GIT sources; clone the repository and run the `autogen.sh`
-script.  This requires GNU `automake`, `autoconf` amd `libtool` to be
+script.  This requires GNU `automake`, `autoconf` and `libtool` to be
 installed on your system.  (If you build from a released tarball you do
 not need them.)
 

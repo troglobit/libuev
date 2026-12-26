@@ -50,17 +50,15 @@
  * @param cb       Callback function for cron job
  * @param arg      Optional callback argument
  * @param when     First point in time to call @p cb
- * @param interval For an at job this is zero, for cron the offset interval
+ * @param interval For an at job this is zero, for cron the interval in seconds
  *
  * For at jobs set @p interval to zero and only use @p when.  For
- * cron jobs, set @p interval to the offset.  E.g., if the job should
- * run every five minutes set the @p tm_min of struct tm to five.
+ * cron jobs, set @p interval to the number of seconds between each
+ * run.  E.g., 3600 creates a cron job that runs every hour.
  *
- * Use mktime() to create the time_t arguments.  The special value zero
- * may be used for @p when to denote 'now', where 'now' is when the
- * event loop is started.  You can also treat time_t simply as a signed
- * integer.  E.g., set @p interval to 3600 to create a cron job that
- * runs every hour.
+ * Use mktime() to create @p when, or time() plus an offset in seconds.
+ * The special value zero may be used for @p when to denote 'now',
+ * where 'now' is when the event loop is started.
  *
  * @return POSIX OK(0) or non-zero with @p errno set on error.
  */
@@ -100,7 +98,7 @@ int uev_cron_init(uev_ctx_t *ctx, uev_t *w, uev_cb_t *cb, void *arg, time_t when
  * Reset an at/cron job watcher
  * @param w        Watcher to reset
  * @param when     First point in time to call @p cb, zero for 'now'
- * @param interval For an at job this is zero, for cron the offset interval
+ * @param interval For an at job this is zero, for cron the interval in seconds
  *
  * Note, unlike uev_timer_set() a @p when of zero does not disarm the
  * watcher, use uev_cron_stop() for that.

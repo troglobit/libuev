@@ -64,7 +64,7 @@
  * @{
  */
 
-#define UEV_MAX_EVENTS  10		/**< Max. number of simulateneous events */
+#define UEV_MAX_EVENTS  10		/**< Max. number of simultaneous events */
 
 /* I/O events, signal and timer revents are always UEV_READ */
 #define UEV_NONE        0		/**< normal loop      */

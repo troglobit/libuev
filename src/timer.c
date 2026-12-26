@@ -112,9 +112,8 @@ int uev_timer_init(uev_ctx_t *ctx, uev_t *w, uev_cb_t *cb, void *arg, int timeou
  * @param timeout  Timeout in milliseconds before @p cb is called, zero disarms timer
  * @param period   For periodic timers this is the period time that @p timeout is reset to
  *
- * Note, the @p timeout value must be non-zero.  Setting it to zero
- * disarms the timer.  This is the behavior of the underlying Linux
- * function [timerfd_settimer(2)](https://man7.org/linux/man-pages/man2/timerfd_settime.2.html)
+ * Note, setting @p timeout to zero disarms the timer.  This is the
+ * behavior of the underlying Linux function [timerfd_settime(2)](https://man7.org/linux/man-pages/man2/timerfd_settime.2.html)
  *
  * @return POSIX OK(0) or non-zero with @p errno set on error.
  */

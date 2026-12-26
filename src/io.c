@@ -26,7 +26,7 @@
 #include "uev.h"
 
 /**
- * Descriptor backend, capable of watching files, sockets, pipes, etc.
+ * Descriptor backend, capable of watching sockets, pipes, devices, etc.
  * @file io.c
  */
 
@@ -36,7 +36,7 @@
  * @param w       Pointer to an uev_t watcher
  * @param cb      I/O callback
  * @param arg     Optional callback argument
- * @param fd      File descriptor to watch, or -1 to register an empty watcher
+ * @param fd      File descriptor to watch
  * @param events  Events to watch for: ::UEV_READ, ::UEV_WRITE, ::UEV_EDGE, ::UEV_ONESHOT
  *
  * On ::UEV_ERROR and ::UEV_HUP the watcher is stopped before @p cb is

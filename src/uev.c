@@ -210,7 +210,7 @@ int uev_init(uev_ctx_t *ctx)
  * There are two ways around this (accessing deleted memory):
  *   -# use this function to initialize your event loop and set
  *      @p maxevents to 1
- *   -# use a free list in you application that you garbage collect
+ *   -# use a free list in your application that you garbage collect
  *      at intervals relevant to your application
  *
  * @return POSIX OK(0) on success, or non-zero on error.

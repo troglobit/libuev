@@ -21,10 +21,10 @@ API Documentation
 Introduction
 ------------
 
-The C API to [libuEv][], listed in `uev/uev.h`, handles three different
-types of events: I/O (pipes, sockets, message queues, etc.), timers, and
-signals.  See [Signal Watchers](#signal-watchers) for a slight caveat on
-signals.
+The C API to [libuEv][], listed in `uev/uev.h`, handles five different
+types of events: I/O (pipes, sockets, message queues, etc.), timers,
+cron jobs, signals, and events posted by the application itself.  See
+[Signal Watchers](#signal-watchers) for a slight caveat on signals.
 
 Notice the *lack of support for regular files* and directories.  This is
 a limitation of the underlying Linux `epoll` interface which will return
@@ -39,9 +39,10 @@ the wall clock changes, either via NTP or user input.
 
 **NOTE:** On some systems, embedded in particular, `time_t` is a 32-bit
   integer that wraps around in the year 2038.  A [GLIBC workaround][]
-  (`-D_TIME_BITS=64`) protects those systems, but users of other C
-  libraries have no known workarounds.  It is strongly recommended to
-  use relative timers as often as possible.
+  (`-D_TIME_BITS=64`) protects those systems, the libuEv `pkg-config`
+  file sets it for you.  musl libc has a 64-bit `time_t` on all systems
+  since v1.2.0.  With other, or older, C libraries it is strongly
+  recommended to use relative timers as often as possible.
 
 
 Event Loop
@@ -152,14 +153,14 @@ soon as no event is available, also when combined with `UEV_ONCE`.
 Timers are started by the first call to `uev_run()` and keep their
 deadline between calls.  Use `uev_timer_set()` to restart a timer.
 
-```
+```C
 if (result < 0)
-    errx(result, "Unrecoverable event loop error, error %d", result);
+    errx(1, "Unrecoverable event loop error, error %d", result);
 ```
 
 If the call to `uev_run()` fails you should notify the user somehow.
 libuEv fails if there is an invalid pointer, if `uev_init()` was not
-called, or recurring `epoll()` errors thare are impossible to recover
+called, or recurring `epoll()` errors that are impossible to recover
 from should occur.  This is true for individual watchers as well, in
 particular signal and timer watchers which can fail in miserable ways.
 
@@ -211,7 +212,7 @@ Timer Watchers
 Relative timers, with timeout and period in milliseconds.
 
 ```C
-/* Timer watcher:   schedule a relative timer, timeout (must be non-zero) and period in milliseconds */
+/* Timer watcher:   schedule a relative timer, timeout and period in milliseconds, timeout zero disarms */
 int uev_timer_init  (uev_ctx_t *ctx, uev_t *w, uev_cb_t *cb, void *arg, int timeout, int period);
 int uev_timer_set   (uev_t *w, int timeout, int period); /* Change timeout or period */
 int uev_timer_start (uev_t *w);                          /* Restart a stopped timer */
@@ -301,7 +302,7 @@ The output from the `pkg-config` tool holds no surprises:
 
 ```sh
 $ pkg-config --libs --static --cflags libuev
--I/usr/local/include -L/usr/local/lib -luev
+-I/usr/local/include -D_TIME_BITS=64 -D_FILE_OFFSET_BITS=64 -L/usr/local/lib -luev
 ```
 
 The prefix path `/usr/local/` shown here is only the default.  Use the
@@ -413,9 +414,8 @@ More complete and relevant example uses of [libuEv][] is the FTP/TFTP
 server [uftpd][5], and the Linux `/sbin/init` replacement [finit][6].
 Both successfully employ [libuEv][].
 
-Also see the `bench.c` program (<kbd>make bench</kbd> from within the
-library) for [reference benchmarks][7] against [libevent][1] and
-[libev][2].
+Also see the `bench.c` program (<kbd>make -C src bench</kbd>) for
+[reference benchmarks][7] against [libevent][1] and [libev][2].
 
 [1]:      http://libevent.org
 [2]:      http://software.schmorp.de/pkg/libev.html

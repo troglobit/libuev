@@ -376,7 +376,7 @@ int main(void)
     uev_t js;
     int fd;
 
-    fd = open("/dev/input/js0", O_RDONLY, O_NONBLOCK);
+    fd = open("/dev/input/js0", O_RDONLY | O_NONBLOCK);
     if (fd < 0)
         errx(errno, "Cannot find a joystick attached.");
 
@@ -389,15 +389,16 @@ int main(void)
 }
 ```
 
-To build the example, follow installation instructions below, then save
+To build the example, first install libuEv, see the README, then save
 the code as `joystick.c` and call GCC
 
 ```sh
-$ gcc `pkg-config --libs --static --cflags libuev` -o joystick joystick.c
+$ gcc -o joystick joystick.c `pkg-config --cflags --libs libuev`
 ```
 
-Alternatively, call the `Makefile` with <kbd>make joystick</kbd> from
-the unpacked [libuEv][] distribution.
+Alternatively, run `configure` with `--enable-examples` and then call
+<kbd>make -C examples joystick</kbd> from the unpacked [libuEv][]
+distribution.
 
 More complete and relevant example uses of [libuEv][] is the FTP/TFTP
 server [uftpd][5], and the Linux `/sbin/init` replacement [finit][6].

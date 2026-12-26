@@ -66,7 +66,7 @@ int main(int argc, char **argv)
 	else
 		robot = "Pusher";
 
-	setsid();			/* puts child in new process group */
+	/* Parent and child share the terminal's process group, Ctrl-C reaches both */
 	uev_init(&ctx);
 
 	/* example worker, a timer callback */

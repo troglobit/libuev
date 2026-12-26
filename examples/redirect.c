@@ -17,7 +17,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <stdio.h>
-#include "src/uev.h"
+#include "uev.h"
 
 void process_stdin(uev_t *w, void *arg, int events)
 {

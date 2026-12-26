@@ -12,7 +12,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-#include "src/uev.h"
+#include "uev.h"
 
 
 void timeout(uev_t *w, void *arg, int events)

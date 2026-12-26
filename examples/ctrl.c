@@ -9,7 +9,7 @@
 
 #include <stdio.h>
 #include <signal.h>
-#include "src/uev.h"
+#include "uev.h"
 
 void timeout(uev_t *w, void *arg, int events)
 {

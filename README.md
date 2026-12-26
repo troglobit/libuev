@@ -4,10 +4,13 @@
 
 
 * [Introduction](#introduction)
-* [API](doc/API.md#overview)
-  * [Create an Event Context](doc/API.md#create-an-event-context)
-  * [Register an Event Watcher](doc/API.md#register-an-event-watcher)
-  * [Start Event Loop](doc/API.md#start-event-loop)
+* [API](doc/API.md)
+  * [Event Loop](doc/API.md#event-loop)
+  * [I/O Watchers](doc/API.md#io-watchers)
+  * [Timer Watchers](doc/API.md#timer-watchers)
+  * [Cron Watchers](doc/API.md#cron-watchers)
+  * [Signal Watchers](doc/API.md#signal-watchers)
+  * [Event Watchers](doc/API.md#event-watchers)
   * [Summary](doc/API.md#summary)
 * [Using -luev](doc/API.md#using--luev)
 * [Joystick Example](doc/API.md#joystick-example)

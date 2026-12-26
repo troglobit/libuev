@@ -2,11 +2,16 @@ API Documentation
 =================
 
 * [Introduction](#introduction)
-* [Overview](#overview)
+* [Event Loop](#event-loop)
   * [Create an Event Context](#create-an-event-context)
   * [Register an Event Watcher](#register-an-event-watcher)
   * [Start Event Loop](#start-event-loop)
-  * [Summary](#summary)
+* [I/O Watchers](#io-watchers)
+* [Timer Watchers](#timer-watchers)
+* [Cron Watchers](#cron-watchers)
+* [Signal Watchers](#signal-watchers)
+* [Event Watchers](#event-watchers)
+* [Summary](#summary)
 * [Using -luev](#using--luev)
 * [Joystick Example](#joystick-example)
 
@@ -18,7 +23,8 @@ Introduction
 
 The C API to [libuEv][], listed in `uev/uev.h`, handles three different
 types of events: I/O (pipes, sockets, message queues, etc.), timers, and
-signals.  The [Summary](#summary) details a slight caveat on signals.
+signals.  See [Signal Watchers](#signal-watchers) for a slight caveat on
+signals.
 
 Notice the *lack of support for regular files* and directories.  This is
 a limitation of the underlying Linux `epoll` interface which will return
@@ -38,8 +44,11 @@ the wall clock changes, either via NTP or user input.
   use relative timers as often as possible.
 
 
-Overview
---------
+Event Loop
+----------
+
+The event context, the loop itself, and the callback type and event
+flags all watchers share.
 
 ```C
 /*
@@ -60,38 +69,6 @@ int uev_init        (uev_ctx_t *ctx);
 int uev_init1       (uev_ctx_t *ctx, int maxevents);
 int uev_exit        (uev_ctx_t *ctx);
 int uev_run         (uev_ctx_t *ctx, int flags);         /* UEV_NONE, UEV_ONCE, and/or UEV_NONBLOCK */
-
-/* I/O watcher:     fd      *MUST* be non-blocking!
- *                  events  combination of the main flags:  UEV_READ, UEV_WRITE,
- *                                                          UEV_EDGE, UEV_ONESHOT
- */
-int uev_io_init     (uev_ctx_t *ctx, uev_t *w, uev_cb_t *cb, void *arg, int fd, int events);
-int uev_io_set      (uev_t *w, int fd, int events);
-int uev_io_start    (uev_t *w);
-int uev_io_stop     (uev_t *w);
-
-/* Timer watcher:   schedule a relative timer, timeout (must be non-zero) and period in milliseconds */
-int uev_timer_init  (uev_ctx_t *ctx, uev_t *w, uev_cb_t *cb, void *arg, int timeout, int period);
-int uev_timer_set   (uev_t *w, int timeout, int period); /* Change timeout or period */
-int uev_timer_start (uev_t *w);                          /* Restart a stopped timer */
-int uev_timer_stop  (uev_t *w);                          /* Stop a timer */
-
-/* Cron watcher:    schedule an absolute timer, when and period in time_t seconds */
-int uev_cron_init   (uev_ctx_t *ctx, uev_t *w, uev_cb_t *cb, void *arg, time_t when, time_t period);
-int uev_cron_set    (uev_t *w, int when, time_t period); /* Change when or period */
-int uev_cron_start  (uev_t *w);                          /* Restart a stopped cron */
-int uev_cron_stop   (uev_t *w);                          /* Stop a cron */
-
-/* Signal watcher:  signo is the signal to wait for, e.g., SIGTERM */
-int uev_signal_init (uev_ctx_t *ctx, uev_t *w, uev_cb_t *cb, void *arg, int signo);
-int uev_signal_set  (uev_t *w, int signo);               /* Change signal to wait for */
-int uev_signal_start(uev_t *w);                          /* Restart a stopped signal watcher */
-int uev_signal_stop (uev_t *w);                          /* Stop signal watcher */
-
-/* Generic event watcher, post events for later processing, or from forked child */
-int uev_event_init  (uev_ctx_t *ctx, uev_t *w, uev_cb_t *cb, void *arg);
-int uev_event_post  (uev_t *w);
-int uev_event_stop  (uev_t *w);
 ```
 
 
@@ -149,11 +126,6 @@ required by the application.  libuEv automatically tries to restart a
 signal watcher, but should that fail the callback will return error as
 well.
 
-I/O watchers should also check for `UEV_HUP`, preferably when handling
-any short `read()` or `write()` system calls.  A short read on a socket
-may be due to the remote end having performed a `shutdown()`.  This is
-signaled to the callback using `UEV_HUP` in the `events` mask.
-
 
 ### Start Event Loop
 
@@ -189,7 +161,103 @@ particular signal and timer watchers which can fail in miserable ways.
 shutdowns internally, but also lets the callback run.  This is useful
 for stateful connections to be able to detect EOF.
 
-### Summary
+
+I/O Watchers
+------------
+
+Watch sockets, pipes, and other file descriptors.
+
+```C
+/* I/O watcher:     fd      *MUST* be non-blocking!
+ *                  events  combination of the main flags:  UEV_READ, UEV_WRITE,
+ *                                                          UEV_EDGE, UEV_ONESHOT
+ */
+int uev_io_init     (uev_ctx_t *ctx, uev_t *w, uev_cb_t *cb, void *arg, int fd, int events);
+int uev_io_set      (uev_t *w, int fd, int events);
+int uev_io_start    (uev_t *w);
+int uev_io_stop     (uev_t *w);
+```
+
+I/O watchers should check for `UEV_HUP`, preferably when handling any
+short `read()` or `write()` system calls.  A short read on a socket may
+be due to the remote end having performed a `shutdown()`.  This is
+signaled to the callback using `UEV_HUP` in the `events` mask.
+
+**Note 1:** Make sure to use non-blocking stream I/O!  Most hard to find
+  bugs in event driven applications are due to sockets and files being
+  opened in blocking mode.  Be careful out there!
+
+**Note 2:** When closing a descriptor or socket, make sure to first stop
+  your watcher, if possible.  This will help prevent any nasty side
+  effects on your program.
+
+
+Timer Watchers
+--------------
+
+Relative timers, with timeout and period in milliseconds.
+
+```C
+/* Timer watcher:   schedule a relative timer, timeout (must be non-zero) and period in milliseconds */
+int uev_timer_init  (uev_ctx_t *ctx, uev_t *w, uev_cb_t *cb, void *arg, int timeout, int period);
+int uev_timer_set   (uev_t *w, int timeout, int period); /* Change timeout or period */
+int uev_timer_start (uev_t *w);                          /* Restart a stopped timer */
+int uev_timer_stop  (uev_t *w);                          /* Stop a timer */
+```
+
+
+Cron Watchers
+-------------
+
+Absolute timers, at and cron jobs that follow the wall clock.
+
+```C
+/* Cron watcher:    schedule an absolute timer, when and interval in time_t seconds */
+int uev_cron_init   (uev_ctx_t *ctx, uev_t *w, uev_cb_t *cb, void *arg, time_t when, time_t interval);
+int uev_cron_set    (uev_t *w, time_t when, time_t interval); /* Change when or interval */
+int uev_cron_start  (uev_t *w);                          /* Restart a stopped cron */
+int uev_cron_stop   (uev_t *w);                          /* Stop a cron */
+```
+
+
+Signal Watchers
+---------------
+
+Handle signals in the event loop instead of in a signal handler.
+
+```C
+/* Signal watcher:  signo is the signal to wait for, e.g., SIGTERM */
+int uev_signal_init (uev_ctx_t *ctx, uev_t *w, uev_cb_t *cb, void *arg, int signo);
+int uev_signal_set  (uev_t *w, int signo);               /* Change signal to wait for */
+int uev_signal_start(uev_t *w);                          /* Restart a stopped signal watcher */
+int uev_signal_stop (uev_t *w);                          /* Stop signal watcher */
+```
+
+**Note:** a certain amount of care is needed when dealing with APIs
+  that employ signalfd.  If your application use `system()` you replace
+  that with `fork()`, and then in the child, unblock all signals blocked
+  by your parent process, before you run `exec()`.  This because Linux
+  does not unblock signals for your children, and neither does most
+  (all?)  C-libraries.  See the [finit][6] project's implementation of
+  `run()` for an example of this.  For more details on this issue, see
+  [this article][4] at [lwn.net](http://lwn.net).
+
+
+Event Watchers
+--------------
+
+Post events to the loop for later processing, e.g., from a forked child.
+
+```C
+/* Generic event watcher, post events for later processing, or from forked child */
+int uev_event_init  (uev_ctx_t *ctx, uev_t *w, uev_cb_t *cb, void *arg);
+int uev_event_post  (uev_t *w);
+int uev_event_stop  (uev_t *w);
+```
+
+
+Summary
+-------
 
 1. Set up an event context with `uev_init()`
 2. Register event callbacks with the event context using
@@ -204,23 +272,6 @@ for stateful connections to be able to detect EOF.
    with `uev_io_set()`, if required by the application.
 4. Start the event loop with `uev_run()`
 5. Exit the event loop with `uev_exit()`, possibly from a callback
-
-**Note 1:** Make sure to use non-blocking stream I/O!  Most hard to find
-  bugs in event driven applications are due to sockets and files being
-  opened in blocking mode.  Be careful out there!
-
-**Note 2:** When closing a descriptor or socket, make sure to first stop
-  your watcher, if possible.  This will help prevent any nasty side
-  effects on your program.
-
-**Note 3:** a certain amount of care is needed when dealing with APIs
-  that employ signalfd.  If your application use `system()` you replace
-  that with `fork()`, and then in the child, unblock all signals blocked
-  by your parent process, before you run `exec()`.  This because Linux
-  does not unblock signals for your children, and neither does most
-  (all?)  C-libraries.  See the [finit][6] project's implementation of
-  `run()` for an example of this.  For more details on this issue, see
-  [this article][4] at [lwn.net](http://lwn.net).
 
 
 Using -luev

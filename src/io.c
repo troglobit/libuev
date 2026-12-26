@@ -39,6 +39,10 @@
  * @param fd      File descriptor to watch, or -1 to register an empty watcher
  * @param events  Events to watch for: ::UEV_READ, ::UEV_WRITE, ::UEV_EDGE, ::UEV_ONESHOT
  *
+ * On ::UEV_ERROR and ::UEV_HUP the watcher is stopped before @p cb is
+ * called.  A peer shutdown() on a socket is signaled with ::UEV_RDHUP,
+ * the watcher then remains active.
+ *
  * @return POSIX OK(0) or non-zero with @p errno set on error.
  */
 int uev_io_init(uev_ctx_t *ctx, uev_t *w, uev_cb_t *cb, void *arg, int fd, int events)

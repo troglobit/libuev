@@ -57,7 +57,7 @@ runs, leaving it up to the callback to take appropriate action.
 
 static void cb(uev_t *w, void *arg, int events)
 {
-        if (UEV_ERROR == events) {
+        if (events & UEV_ERROR) {
             puts("Problem with timer, attempting to restart.");
             uev_timer_start(w);
             return;

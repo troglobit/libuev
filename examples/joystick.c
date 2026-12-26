@@ -45,19 +45,17 @@ static void joystick_cb(uev_t *w, void *arg, int events)
 {
 	ssize_t len;
 
-	if (UEV_ERROR == events) {
-		warnx("Spurious problem with the joystick watcher, restarting.");
-		uev_io_start(w);
-	}
-
-	len = read(w->fd, &e, sizeof(e));
-	if (len < 0) {
-		warn("Failed reading joystick event");
+	if (events & (UEV_ERROR | UEV_HUP)) {
+		/* libuEv has already stopped the watcher */
+		warnx("Joystick disconnected, exiting.");
+		uev_exit(w->ctx);
 		return;
 	}
 
-	if (len == 0 || UEV_HUP == events) {
-		warn("Joystick disconnected");
+	len = read(w->fd, &e, sizeof(e));
+	if (len != sizeof(e)) {
+		if (len < 0)
+			warn("Failed reading joystick event");
 		return;
 	}
 
@@ -80,7 +78,7 @@ int main(void)
 
 	fd = open("/dev/input/js0", O_RDONLY | O_NONBLOCK);
 	if (fd < 0)
-		errx(errno, "Cannot find a joystick attached.");
+		err(1, "Cannot find a joystick attached");
 
 	uev_init(&ctx);
 	uev_io_init(&ctx, &js1, joystick_cb, NULL, fd, UEV_READ);

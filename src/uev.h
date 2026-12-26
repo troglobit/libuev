@@ -119,6 +119,9 @@ typedef struct uev {
  *       watchers may also need to check ::UEV_HUP.  Appropriate action,
  *       e.g. restart the watcher, is up to the application and is thus
  *       delegated to the callback.
+ *
+ * The @p events argument is a mask, the flags often come combined, e.g.
+ * ::UEV_READ | ::UEV_HUP.  Always test with &, never with ==.
  */
 typedef void (uev_cb_t)(uev_t *w, void *arg, int events);
 

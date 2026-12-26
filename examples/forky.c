@@ -19,7 +19,7 @@ void timeout(uev_t *w, void *arg, int events)
 {
 	char *id = (char *)arg;
 
-	if (UEV_ERROR == events)
+	if (events & UEV_ERROR)
 		puts("Ignoring timer watcher error ...");
 
 	printf("I am the %s robot\n", id);
@@ -29,7 +29,7 @@ void teaser(uev_t *w, void *arg, int events)
 {
 	(void)arg;
 
-	if (UEV_ERROR == events)
+	if (events & UEV_ERROR)
 		puts("Ignoring SIGINT watcher error ...");
 
 	puts("\nWe are here to protect you ...");
@@ -40,7 +40,7 @@ void cleanup(uev_t *w, void *arg, int events)
 {
 	(void)arg;
 
-	if (UEV_ERROR == events)
+	if (events & UEV_ERROR)
 		puts("Ignoring signal watcher error ...");
 
 	/* Graceful exit, with optional cleanup ... */

@@ -24,9 +24,10 @@ void process_stdin(uev_t *w, void *arg, int events)
 	char buf[256];
 	int len;
 
-	if (UEV_ERROR == events) {
-		warnx("Spurious problem with the stdin watcher, restarting.");
-		uev_io_start(w);
+	if (events & UEV_ERROR) {
+		warnx("Problem with the stdin watcher, exiting.");
+		uev_exit(w->ctx);
+		return;
 	}
 
 	len = read(w->fd, buf, sizeof(buf));
@@ -35,8 +36,10 @@ void process_stdin(uev_t *w, void *arg, int events)
 		return;
 	}
 
-	if (len == 0 || UEV_HUP == events) {
+	/* On UEV_HUP there may still be data to read, so check len */
+	if (len == 0) {
 		warnx("Connection closed.");
+		uev_exit(w->ctx);
 		return;
 	}
 

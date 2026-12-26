@@ -61,6 +61,9 @@ flags all watchers share.
  *       by all callbacks.  I/O watchers may also need to check UEV_HUP.
  *       Appropriate action, e.g. restart the watcher, is up to the
  *       application and is thus delegated to the callback.
+ *
+ *       The events argument is a mask, the flags often come combined,
+ *       e.g. UEV_READ | UEV_HUP.  Always test with &, never with ==.
  */
 void callback       (uev_t *w, void *arg, int events);
 
@@ -98,7 +101,7 @@ Here is a signal example:
 ```C
 void cleanup_exit(uev_t *w, void *arg, int events)
 {
-    if (UEV_ERROR == events)
+    if (events & UEV_ERROR)
         puts("Ignoring signal watcher error ...");
     else
         printf("Got signal (signo %d) from PID %d\n",
@@ -120,9 +123,12 @@ int main(void)
 }
 ```
 
-Notice that the callback must be prepared to handle `UEV_ERROR`.  I/O
-watchers in particular, but also timer watchers, must be restarted if
-required by the application.  libuEv automatically tries to restart a
+Notice that the callback must be prepared to handle `UEV_ERROR`.  The
+watcher is then stopped and must be restarted, if required by the
+application.  A timer can be restarted with `uev_timer_start()`.  For
+an I/O watcher the error is on the descriptor, so restarting it as-is
+only gives the same error again.  Close the descriptor and open a new
+one first, see `uev_io_set()`.  libuEv automatically tries to restart a
 signal watcher, but should that fail the callback will return error as
 well.
 
@@ -178,10 +184,17 @@ int uev_io_start    (uev_t *w);
 int uev_io_stop     (uev_t *w);
 ```
 
-I/O watchers should check for `UEV_HUP`, preferably when handling any
-short `read()` or `write()` system calls.  A short read on a socket may
-be due to the remote end having performed a `shutdown()`.  This is
-signaled to the callback using `UEV_HUP` in the `events` mask.
+I/O watchers should check for `UEV_HUP` and `UEV_RDHUP`, preferably
+when handling any short `read()` or `write()` system calls.  A short
+read on a socket may be due to the remote end having performed a
+`shutdown()`.  This is signaled to the callback using `UEV_RDHUP` in
+the `events` mask, and the watcher remains active.  When the remote end
+has closed the connection `UEV_HUP` is set as well, and libuEv stops the
+watcher before it calls the callback.
+
+When the other end of a pipe is closed with data still left to read you
+get `UEV_READ | UEV_HUP`.  Read that data in the same callback, the
+watcher is already stopped.
 
 **Note 1:** Make sure to use non-blocking stream I/O!  Most hard to find
   bugs in event driven applications are due to sockets and files being
@@ -264,7 +277,7 @@ Summary
    `uev_io_init()`, `uev_signal_init()` or `uev_timer_init()`
 3. Make sure callbacks checks their `events` mask and handles:
 
-   - `UEV_ERROR`, e.g. I/O watchers must be restarted
+   - `UEV_ERROR`, e.g. timers must be restarted, I/O descriptors reopened
    - `UEV_HUP`, reading any remaining data on the descriptor
 
    In both of these cases the watcher is stopped by libuEv.  On HUP the
@@ -341,21 +354,17 @@ static void joystick_cb(uev_t *w, void *arg, int events)
 {
     ssize_t cnt;
 
-    if (UEV_ERROR == events) {
-        /* Possibly joystick was unplugged */
-        warnx("Spurious problem with the joystick watcher, restarting.");
-        uev_io_start(w);
+    if (events & (UEV_ERROR | UEV_HUP)) {
+        /* libuEv has already stopped the watcher */
+        warnx("Joystick disconnected, exiting.");
+        uev_exit(w->ctx);
         return;
     }
 
     cnt = read(w->fd, &e, sizeof(e));
-    if (cnt < 0) {
-        warn("Failed reading joystick event");
-        return;
-    }
-
-    if (cnt == 0 || UEV_HUP == events) {
-        warn("Joystick disconnected");
+    if (cnt != sizeof(e)) {
+        if (cnt < 0)
+            warn("Failed reading joystick event");
         return;
     }
 
@@ -378,7 +387,7 @@ int main(void)
 
     fd = open("/dev/input/js0", O_RDONLY | O_NONBLOCK);
     if (fd < 0)
-        errx(errno, "Cannot find a joystick attached.");
+        err(1, "Cannot find a joystick attached");
 
     uev_init(&ctx);
     uev_io_init(&ctx, &js, joystick_cb, NULL, fd, UEV_READ);

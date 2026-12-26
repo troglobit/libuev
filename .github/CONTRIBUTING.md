@@ -35,7 +35,7 @@ issue or pull request with this project:
    or fix a bug.  Keep changes separate from each other and do not mix a
    bug fix with a whitespace cleanup or a new feature addition.
 
-   This is important not only for readilibity, or for the possibility of
+   This is important not only for readability, or for the possibility of
    maintainers to revert changes, but does also increase your chances of
    having a change accepted.
 

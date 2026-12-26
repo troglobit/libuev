@@ -4,16 +4,22 @@ DISTCLEANFILES = libuev.tag
 
 if ENABLE_HTML
 pkghtmldir     = $(docdir)/html
-pkghtml_DATA   = html/*
 
 #
 # Doxygen rules from m4/ax_prog_doxygen.m4
 #
 @DX_RULES@
 
-$(pkghtml_DATA): doxygen-doc
-
 all-local: doc
+
+# Doxygen's search index lives in a subdirectory, so copy the tree
+install-data-local:
+	$(MKDIR_P) $(DESTDIR)$(pkghtmldir)
+	cp -R html/. $(DESTDIR)$(pkghtmldir)/
+	chmod -R u=rwX,go=rX $(DESTDIR)$(pkghtmldir)
+
+uninstall-local:
+	-rm -rf $(DESTDIR)$(pkghtmldir)
 
 clean-local:
 	-rm -rf html

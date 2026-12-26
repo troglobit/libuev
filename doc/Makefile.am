@@ -1,5 +1,5 @@
 dist_doc_DATA  = API.md
-EXTRA_DIST     = Doxyfile.in
+EXTRA_DIST     = Doxyfile.in libuev.css
 DISTCLEANFILES = libuev.tag
 
 if ENABLE_HTML

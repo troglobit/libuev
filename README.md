@@ -1,6 +1,6 @@
 µEv | Simple event loop for Linux
 ==================================
-[![License Badge][]][License] [![GitHub Status][]][GitHub] [![Coverity Status][]][Coverity Scan]
+[![License Badge][]][License] [![GitHub Status][]][GitHub] [![Docs Status][]][Docs] [![Coverity Status][]][Coverity Scan]
 
 
 * [Introduction](#introduction)
@@ -35,7 +35,8 @@ Linux APIs supported and wrapped for ease-of-use:
 Failure mode changes introduced in v2.0 may affect users of v1.x, See
 the [ChangeLog][] for the full details.
 
-The [API documentation](doc/API.md) is available as a separate document.
+The [API documentation](doc/API.md) is available as a separate document,
+the full reference manual is at <https://troglobit.github.io/libuev/>
 
 
 Example
@@ -117,6 +118,8 @@ inspiration also from [picoev][] by [Oku Kazuho][].
 [License Badge]:   https://img.shields.io/badge/License-MIT-teal.svg
 [GitHub]:          https://github.com/troglobit/libuev/actions/workflows/build.yml/
 [GitHub Status]:   https://github.com/troglobit/libuev/actions/workflows/build.yml/badge.svg
+[Docs]:            https://troglobit.github.io/libuev/
+[Docs Status]:     https://github.com/troglobit/libuev/actions/workflows/docs.yml/badge.svg
 [Coverity Scan]:   https://scan.coverity.com/projects/3846
 [Coverity Status]: https://scan.coverity.com/projects/3846/badge.svg
 [libevent]:        https://libevent.org

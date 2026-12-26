@@ -23,16 +23,16 @@ Release Checklist
 * **REMEMBER:** bump ABI version according to below rules
 * Tag
 * Push last commit(s) *and* tags to GitHub
-* Make release
+* The release workflow builds the tarballs, with checksums, and
+  creates the release on GitHub from the latest ChangeLog entry
+* Check the release page, any stale links!
+
+To build the release tarballs by hand:
 
         make distclean
         ./autogen.sh
         ./configure
         make release
-
-* Create new release in GitHub releases page
-* Copy and paste ChangeLog entry, check any stale links!
-* Upload release tarball and MD5 files
 
 
 Library Versioning

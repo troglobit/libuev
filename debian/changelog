@@ -1,3 +1,13 @@
+libuev (3.0.0) stable; urgency=medium
+
+  * ABI and API break, everything using libuEv must be rebuilt
+  * Signal data moved out of uev_t, use uev_signal_info() in callbacks
+  * Timers keep their deadline between calls to uev_run()
+  * Moving a one-shot timer ahead no longer needs a system call
+  * ABI bump, 3.0.0 -> 4.0.0, package renamed to libuev4
+
+ -- Joachim Wiberg <troglobit@gmail.com>  Sun, 27 Dec 2026 18:00:00 +0100
+
 libuev (2.4.0) stable; urgency=medium
 
   * Add 'struct signalfd_siginfo' to uev_t, valid for signal watchers

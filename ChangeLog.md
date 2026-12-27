@@ -4,8 +4,8 @@ Change Log
 All notable changes to the project are documented in this file.
 
 
-[UNRELEASED][]
---------------
+[v3.0.0][] - 2026-12-27
+-----------------------
 
 > [!WARNING]
 > This release breaks both the ABI and the API.  The size of `uev_t`
@@ -15,25 +15,25 @@ All notable changes to the project are documented in this file.
 >
 > Some functions also behave differently, in particular timers, cron
 > watchers, and `uev_run()` with `UEV_NONBLOCK`, see Changes below.
+>
+> Gory details: <https://troglobit.com/post/2026-12-27-libuev-3.0/>
 
 ### Changes
-- Timers now keep their deadline between calls to `uev_run()`, they are
-  only started by the first call.  Previously every call restarted all
-  timers, so with `UEV_ONCE` in a busy loop they never expired.  Use
-  `uev_timer_set()` to restart a timer for each call
-- `uev_run()` with only `UEV_NONBLOCK` now returns when no event is
-  pending, previously it never returned and used 100% CPU
-- A cron watcher with start time zero now runs when the event loop is
-  started, as documented, previously it never ran.  This means that
-  `uev_cron_set(w, 0, 0)` no longer disarms a cron watcher, it runs it
-  now.  Use `uev_cron_stop()` to stop it
-- The API documentation has moved to <https://troglobit.github.io/libuev/>
-  and is now grouped by topic, with a navigation tree and a search box
 - The data on a received signal has moved out of `uev_t`, incompatible
   API change!  Replace `w->siginfo.ssi_pid` with the new function
   `uev_signal_info(w)->ssi_pid`.  The data is only valid in the signal
   callback.  This takes a watcher from 208 to 88 bytes, most of which
   was only ever used by signal watchers
+- Timers now keep their deadline between calls to `uev_run()`, they are
+  only started by the first call.  Previously every call restarted all
+  timers, so with `UEV_ONCE` in a busy loop they never expired.  Use
+  `uev_timer_set()` to restart a timer for each call
+- A cron watcher with start time zero now runs when the event loop is
+  started, as documented, previously it never ran.  This means that
+  `uev_cron_set(w, 0, 0)` no longer disarms a cron watcher, it runs it
+  now.  Use `uev_cron_stop()` to stop it
+- `uev_run()` with only `UEV_NONBLOCK` now returns when no event is
+  pending, previously it never returned and used 100% CPU
 - Moving a running one-shot timer with `uev_timer_set()` no longer
   costs a system call, as long as the new timeout is not before the
   time the timer is set to expire in the kernel.  This makes an idle
@@ -43,40 +43,44 @@ All notable changes to the project are documented in this file.
   changes the events with one system call instead of two.  With the
   same events as well it only checks that the kernel still knows the
   descriptor, which takes half the time of that
+- The API documentation has moved to <https://troglobit.github.io/libuev/>
+  and is now grouped by topic, with a navigation tree and a search box
+- New script `bench/compare.sh`, runs the benchmark for libuEv, libev,
+  and libevent, and plots the result with gnuplot
 - `bench`: new options, `-h` for usage text with examples, `-p` to use
   pipes, and `-r NUM` to set the number of runs.  Times are now measured
   with the monotonic clock
-- New script `bench/compare.sh`, runs the benchmark for libuEv, libev,
-  and libevent, and plots the result with gnuplot
 - As of this release there are no XZ compressed tarballs, and no `.md5`
   or `.sha256` files, GitHub lists a checksum for every release file
 
 ### Fixes
 - Fix `uev_io_set()` ignoring a new file descriptor, or new events, for
   an active `UEV_ONESHOT` watcher
-- Fix `uev_run()` with `UEV_ONCE` not returning until end of file when
-  stdin is redirected from a regular file
 - Fix `uev_cron_start()` restarting a stopped cron watcher as a regular
   timer, with the wrong timeout
+- Fix a cron watcher that missed more than one deadline, it was set to
+  a deadline already handled when restarted
+- Fix `uev_run()` with `UEV_ONCE` not returning until end of file when
+  stdin is redirected from a regular file
+- Fix `uev_exit()` closing stdin after a failed `uev_init()`
 - Fix file descriptor leak in `uev_event_init()` when the watcher cannot
   be added to the event loop
-- Fix `uev_exit()` closing stdin after a failed `uev_init()`
-- Fix NULL pointer dereference in `uev_timer_init()` when called without
-  a watcher
 - Fix `uev_cron_init()` and `uev_signal_init()` leaving a closed file
   descriptor in the watcher on failure
-- Fix `bench`: it always ran on socket pairs, the build never selected
-  pipes, it printed a bogus "Xcount" message with more than one active
-  descriptor, ignored errors, and divided by zero with `-a 0`
+- Fix NULL pointer dereference in `uev_timer_init()` when called without
+  a watcher
+- Documentation: a peer `shutdown()` is reported as `UEV_RDHUP`, not
+  `UEV_HUP`, `uev_io_init()` does not take -1 for the descriptor, and
+  the interval of a cron watcher is in seconds
 - Fix the examples: they tested the `events` mask with `==` and missed
   errors, restarted I/O watchers on a failed descriptor in a busy loop,
   opened the joystick in blocking mode, and `forky` left its child
   running after exit.  They also did not build out of tree
 - Fix the documented command to build the joystick example, it failed
   to link
-- Documentation: a peer `shutdown()` is reported as `UEV_RDHUP`, not
-  `UEV_HUP`, `uev_io_init()` does not take -1 for the descriptor, and
-  the interval of a cron watcher is in seconds
+- Fix `bench`: it always ran on socket pairs, the build never selected
+  pipes, it printed a bogus "Xcount" message with more than one active
+  descriptor, ignored errors, and divided by zero with `-a 0`
 
 
 [v2.4.1][] - 2024-01-04
@@ -529,7 +533,8 @@ v0.0.1 - 2012-03-17
 Lua users mailing list.
 
 
-[UNRELEASED]: https://github.com/troglobit/libuev/compare/v2.4.1...HEAD
+[UNRELEASED]: https://github.com/troglobit/libuev/compare/v3.0.0...HEAD
+[v3.0.0]: https://github.com/troglobit/libuev/compare/v2.4.1...v3.0.0
 [v2.4.1]: https://github.com/troglobit/libuev/compare/v2.4.0...v2.4.1
 [v2.4.0]: https://github.com/troglobit/libuev/compare/v2.3.2...v2.4.0
 [v2.3.2]: https://github.com/troglobit/libuev/compare/v2.3.1...v2.3.2

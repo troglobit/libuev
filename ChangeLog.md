@@ -22,6 +22,9 @@ All notable changes to the project are documented in this file.
   and is now grouped by topic, with a navigation tree and a search box
 - `uev_io_set()` on an active watcher, with the same descriptor, now
   changes the events with one system call instead of two
+- `bench`: new options, `-h` for usage text with examples, `-p` to use
+  pipes, and `-r NUM` to set the number of runs.  Times are now measured
+  with the monotonic clock
 
 ### Fixes
 - Fix `uev_io_set()` ignoring a new file descriptor, or new events, for
@@ -37,6 +40,9 @@ All notable changes to the project are documented in this file.
   a watcher
 - Fix `uev_cron_init()` and `uev_signal_init()` leaving a closed file
   descriptor in the watcher on failure
+- Fix `bench`: it always ran on socket pairs, the build never selected
+  pipes, it printed a bogus "Xcount" message with more than one active
+  descriptor, ignored errors, and divided by zero with `-a 0`
 - Fix the examples: they tested the `events` mask with `==` and missed
   errors, restarted I/O watchers on a failed descriptor in a busy loop,
   opened the joystick in blocking mode, and `forky` left its child

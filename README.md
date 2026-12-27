@@ -130,7 +130,7 @@ support the BSD [kqueue][] interface are most welcome.
 
 Originally based on [LibUEvent][] by [Flemming Madsen][], uEv has since
 evolved to support all of the Linux `epoll()` family APIs.  It is now
-more similar to the excellent [libev][] by [Mark Lehmann][], with some
+more similar to the excellent [libev][] by [Marc Lehmann][], with some
 inspiration also from [picoev][] by [Oku Kazuho][].
 
 
@@ -152,6 +152,6 @@ inspiration also from [picoev][] by [Oku Kazuho][].
 [LibuEv]:          https://github.com/troglobit/libuev
 [kqueue]:          https://github.com/mheily/libkqueue
 [Oku Kazuho]:      https://github.com/kazuho
-[Mark Lehmann]:    http://software.schmorp.de
+[Marc Lehmann]:    http://software.schmorp.de
 [Joachim Wiberg]: http://troglobit.com
 [Flemming Madsen]: http://www.madsensoft.dk

@@ -81,6 +81,7 @@ struct uev_ctx {
 	int             maxevents;  /* For epoll() */
 	struct uev     *watchers;
 	uint32_t        workaround; /* For workarounds, e.g. redirected stdin */
+	struct signalfd_siginfo siginfo; /* Latest signal, see uev_signal_info() */
 };
 
 /* Forward declare due to dependencys, don't try this at home kids. */

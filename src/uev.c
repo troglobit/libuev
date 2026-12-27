@@ -373,8 +373,7 @@ int uev_run(uev_ctx_t *ctx, int flags)
 			break;
 
 		for (i = 0; ctx->running && i < nfds; i++) {
-			struct signalfd_siginfo fdsi;
-			ssize_t sz = sizeof(fdsi);
+			ssize_t sz = sizeof(ctx->siginfo);
 			uint32_t events;
 			uint64_t exp;
 
@@ -388,14 +387,13 @@ int uev_run(uev_ctx_t *ctx, int flags)
 				break;
 
 			case UEV_SIGNAL_TYPE:
-				if (read(w->fd, &fdsi, sz) != sz) {
+				if (read(w->fd, &ctx->siginfo, sz) != sz) {
 					if (uev_signal_start(w)) {
 						uev_signal_stop(w);
 						events = UEV_ERROR;
 					}
-					memset(&w->siginfo, 0, sizeof(w->siginfo));
-				} else
-					w->siginfo = fdsi;
+					memset(&ctx->siginfo, 0, sz);
+				}
 				break;
 
 			case UEV_TIMER_TYPE:

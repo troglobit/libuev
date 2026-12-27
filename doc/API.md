@@ -106,7 +106,7 @@ void cleanup_exit(uev_t *w, void *arg, int events)
         puts("Ignoring signal watcher error ...");
     else
         printf("Got signal (signo %d) from PID %d\n",
-               w->siginfo.ssi_signo, w->siginfo.ssi_pid);
+               w->signo, uev_signal_info(w)->ssi_pid);
 
     /* Graceful exit, with optional cleanup ... */
     uev_exit(w->ctx);
@@ -250,6 +250,9 @@ int uev_signal_init (uev_ctx_t *ctx, uev_t *w, uev_cb_t *cb, void *arg, int sign
 int uev_signal_set  (uev_t *w, int signo);               /* Change signal to wait for */
 int uev_signal_start(uev_t *w);                          /* Restart a stopped signal watcher */
 int uev_signal_stop (uev_t *w);                          /* Stop signal watcher */
+
+/* Details on the signal, e.g. sender in ssi_pid, only valid in the callback */
+struct signalfd_siginfo *uev_signal_info(uev_t *w);
 ```
 
 **Note:** a certain amount of care is needed when dealing with APIs

@@ -33,9 +33,9 @@
  * @file signal.c
  * Linux [signalfd(2)](https://man7.org/linux/man-pages/man2/signalfd.2.html).
  *
- * Notice how uev::siginfo returns a `struct signalfd_siginfo` with useful data
- * on the sender of the signal, this information is only available to signal
- * callbacks.
+ * Notice how uev_signal_info() returns a `struct signalfd_siginfo` with useful
+ * data on the sender of the signal, this information is only available to
+ * signal callbacks.
  */
 
 
@@ -157,6 +157,26 @@ int uev_signal_stop(uev_t *w)
 	w->fd = -1;
 
 	return 0;
+}
+
+/**
+ * Get details on the signal a callback is called for
+ * @param w  Signal watcher, as given to the callback
+ *
+ * The data is from signalfd(2), with for example the sender of the
+ * signal in @c ssi_pid.  It is only valid in the callback of a signal
+ * watcher, and is all zero when the callback is called with ::UEV_ERROR.
+ * Copy what you need, the next signal in the same event loop overwrites
+ * it.
+ *
+ * @return Pointer to the data, or @c NULL if @p w is not a signal watcher.
+ */
+struct signalfd_siginfo *uev_signal_info(uev_t *w)
+{
+	if (!w || !w->ctx || UEV_SIGNAL_TYPE != w->type)
+		return NULL;
+
+	return &w->ctx->siginfo;
 }
 
 /**

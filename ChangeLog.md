@@ -7,6 +7,15 @@ All notable changes to the project are documented in this file.
 [UNRELEASED][]
 --------------
 
+> [!WARNING]
+> This release breaks both the ABI and the API.  The size of `uev_t`
+> and `uev_ctx_t` has changed, so every program that uses libuEv must
+> be rebuilt.  The data on a received signal is no longer in `uev_t`,
+> callbacks that read `w->siginfo` must call `uev_signal_info(w)`.
+>
+> Some functions also behave differently, in particular timers, cron
+> watchers, and `uev_run()` with `UEV_NONBLOCK`, see Changes below.
+
 ### Changes
 - Timers now keep their deadline between calls to `uev_run()`, they are
   only started by the first call.  Previously every call restarted all
@@ -20,6 +29,11 @@ All notable changes to the project are documented in this file.
   now.  Use `uev_cron_stop()` to stop it
 - The API documentation has moved to <https://troglobit.github.io/libuev/>
   and is now grouped by topic, with a navigation tree and a search box
+- The data on a received signal has moved out of `uev_t`, incompatible
+  API change!  Replace `w->siginfo.ssi_pid` with the new function
+  `uev_signal_info(w)->ssi_pid`.  The data is only valid in the signal
+  callback.  This takes a watcher from 208 to 88 bytes, most of which
+  was only ever used by signal watchers
 - Moving a running one-shot timer with `uev_timer_set()` no longer
   costs a system call, as long as the new timeout is not before the
   time the timer is set to expire in the kernel.  This makes an idle

@@ -72,21 +72,21 @@ static void sig_cb(uev_t *w, void *cbarg, int events)
 
 	switch (w->signo) {
 	case SIGSEGV:
-//		printf("Got SIGSEGV (%d) from PID %d\n", w->siginfo.ssi_signo, w->siginfo.ssi_pid);
+//		printf("Got SIGSEGV (%d) from PID %d\n", uev_signal_info(w)->ssi_signo, uev_signal_info(w)->ssi_pid);
 		warnx("PID %d caused segfault.", getpid());
 		exit(-1);
 		break;
 
 	case SIGCHLD:
-		if (arg->pid != (pid_t)w->siginfo.ssi_pid)
+		if (arg->pid != (pid_t)uev_signal_info(w)->ssi_pid)
 			err(1, "wrong child exited pid %d vs ssi_pid %d",
-			    arg->pid, w->siginfo.ssi_pid);
+			    arg->pid, uev_signal_info(w)->ssi_pid);
 
-		warnx("Got SIGCHLD (%d), PID %d exited, bye.", w->siginfo.ssi_signo, arg->pid);
+		warnx("Got SIGCHLD (%d), PID %d exited, bye.", uev_signal_info(w)->ssi_signo, arg->pid);
 		break;
 
 	default:
-		err(1, "unhandled signal %d", w->siginfo.ssi_signo);
+		err(1, "unhandled signal %d", uev_signal_info(w)->ssi_signo);
 	}
 }
 

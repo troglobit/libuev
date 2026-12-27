@@ -104,9 +104,6 @@ typedef struct uev {
 	int             signo;		/**< configured signal */
 	int             fd;		/**< active descriptor */
 	uev_ctx_t      *ctx;		/**< watcher context   */
-
-	/* Extra data for certain watcher types */
-	struct signalfd_siginfo siginfo; /**< received signal  */
 } uev_t;
 
 /**
@@ -178,6 +175,8 @@ int uev_signal_init    (uev_ctx_t *ctx, uev_t *w, uev_cb_t *cb, void *arg, int s
 int uev_signal_set     (uev_t *w, int signo);
 int uev_signal_start   (uev_t *w);
 int uev_signal_stop    (uev_t *w);
+
+struct signalfd_siginfo *uev_signal_info(uev_t *w);
 /** @} */
 
 /**

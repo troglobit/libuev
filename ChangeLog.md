@@ -559,14 +559,14 @@ Lua users mailing list.
 [v1.0.2]: https://github.com/troglobit/libuev/compare/v1.0.1...v1.0.2
 [v1.0.1]: https://github.com/troglobit/libuev/compare/v1.0.0...v1.0.1
 [v1.0.0]: https://github.com/troglobit/libuev/compare/v0.0.1...v1.0.0
-[TODO.md]: https://github.com/troglobit/libuev/blob/master/TODO.md
-[API.md]: https://github.com/troglobit/libuev/blob/master/API.md
-[README.md]: https://github.com/troglobit/libuev/blob/master/README.md
-[ChangeLog.md]: https://github.com/troglobit/libuev/blob/master/ChangeLog.md
-[joystick.c]: https://github.com/troglobit/libuev/blob/master/joystick.c
-[Niels Provos]: http://en.wikipedia.org/wiki/Niels_Provos
-[MIT license]: http://en.wikipedia.org/wiki/MIT_License
-[libev version]: http://libev.schmorp.de/bench.c
-[libuevent]: https://code.google.com/p/libuevent/
-[Flemming Madsen]: http://www.madsensoft.dk
+[TODO.md]:              https://github.com/troglobit/libuev/blob/master/doc/TODO.md
+[API.md]:               https://github.com/troglobit/libuev/blob/master/doc/API.md
+[README.md]:            https://github.com/troglobit/libuev/blob/master/README.md
+[ChangeLog.md]:         https://github.com/troglobit/libuev/blob/master/ChangeLog.md
+[joystick.c]:           https://github.com/troglobit/libuev/blob/master/examples/joystick.c
+[Niels Provos]:         https://en.wikipedia.org/wiki/Niels_Provos
+[MIT license]:          https://en.wikipedia.org/wiki/MIT_License
+[libev version]:        https://libev.schmorp.de/bench.c
+[libuevent]:            https://code.google.com/archive/p/libuevent/
+[Flemming Madsen]:      https://web.archive.org/web/20230930125132/http://www.madsensoft.dk/
 [Initial announcement]: http://lua-users.org/lists/lua-l/2012-03/msg00510.html

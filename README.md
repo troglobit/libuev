@@ -148,12 +148,12 @@ inspiration also from [picoev][] by [Oku Kazuho][].
 [libevent]:        https://libevent.org
 [blog]:            https://troglobit.com/post/2026-12-27-libuev-3.0/
 [Xt(3)]:           https://unix.com/man-page/All/3x/XtDispatchEvent
-[LibUEvent]:       https://code.google.com/p/libuevent/
+[LibUEvent]:       https://code.google.com/archive/p/libuevent/
 [picoev]:          https://github.com/kazuho/picoev
-[libev]:           http://software.schmorp.de/pkg/libev.html
+[libev]:           https://software.schmorp.de/pkg/libev.html
 [LibuEv]:          https://github.com/troglobit/libuev
 [kqueue]:          https://github.com/mheily/libkqueue
 [Oku Kazuho]:      https://github.com/kazuho
-[Marc Lehmann]:    http://software.schmorp.de
-[Joachim Wiberg]: http://troglobit.com
-[Flemming Madsen]: http://www.madsensoft.dk
+[Marc Lehmann]:    https://software.schmorp.de
+[Joachim Wiberg]:  https://troglobit.com
+[Flemming Madsen]: https://web.archive.org/web/20230930125132/http://www.madsensoft.dk/

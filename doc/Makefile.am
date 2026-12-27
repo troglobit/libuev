@@ -1,5 +1,6 @@
 dist_doc_DATA  = API.md
 EXTRA_DIST     = Doxyfile.in libuev.css mkrel.sh
+EXTRA_DIST    += img/bench.png img/bench-timers.png
 DISTCLEANFILES = libuev.tag
 
 if ENABLE_HTML

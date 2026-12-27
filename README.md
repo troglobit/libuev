@@ -14,11 +14,16 @@
   * [Summary](doc/API.md#summary)
 * [Using -luev](doc/API.md#using--luev)
 * [Joystick Example](doc/API.md#joystick-example)
+* [Performance](#performance)
 * [Build & Install](#build--install)
 * [Origin & References](#origin--references)
 
 
-> **NOTE:** Incompatible failure mode changes in v2.0 compared to v1.x!
+> [!WARNING]
+> libuEv v3.0 breaks both the ABI and the API of v2.x.  Every program
+> that uses libuEv must be rebuilt, and signal callbacks that read
+> `w->siginfo` must call `uev_signal_info(w)`.  Some functions also
+> behave differently, see the [ChangeLog][] for the full details.
 
 Introduction
 ------------
@@ -34,9 +39,6 @@ Linux APIs supported and wrapped for ease-of-use:
   - `eventfd(2)`
   - `signalfd(2)`
   - `timerfd(2)`
-
-Failure mode changes introduced in v2.0 may affect users of v1.x, See
-the [ChangeLog][] for the full details.
 
 The [API documentation](doc/API.md) is available as a separate document,
 the full reference manual is at <https://troglobit.github.io/libuev/>
@@ -77,6 +79,22 @@ int main(void)
         return uev_run(&ctx, 0);
 }
 ```
+
+
+Performance
+-----------
+
+The same benchmark built for libuEv, [libev][], and [libevent][], with
+100 of the descriptors active.  First without timers, then with an idle
+timer for every descriptor.  Lower is better.
+
+![Benchmark without timers](doc/img/bench.png)
+
+![Benchmark with a timer per descriptor](doc/img/bench-timers.png)
+
+The setup, the numbers, and what it took to get there, are in the blog
+post [libuEv 3.0: The road to performance][blog].  To run it yourself,
+see <kbd>bench/compare.sh</kbd>.
 
 
 Build & Install
@@ -126,6 +144,7 @@ inspiration also from [picoev][] by [Oku Kazuho][].
 [Coverity Scan]:   https://scan.coverity.com/projects/3846
 [Coverity Status]: https://scan.coverity.com/projects/3846/badge.svg
 [libevent]:        https://libevent.org
+[blog]:            https://troglobit.com/post/2026-12-27-libuev-3.0/
 [Xt(3)]:           https://unix.com/man-page/All/3x/XtDispatchEvent
 [LibUEvent]:       https://code.google.com/p/libuevent/
 [picoev]:          https://github.com/kazuho/picoev

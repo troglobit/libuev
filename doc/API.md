@@ -437,14 +437,17 @@ To run the comparison yourself, install the development files for
 so all of them run the same test, and leaves the data and diagrams in
 `bench/results/`.  From a git checkout it also includes an older
 release of libuEv.  The settings are listed at the top of the script.
+For results and how to read them, see [this blog post][8].
 
 With `-t` the benchmark sets a timer for every descriptor, and pushes
-it forward on every event.  Expect libuEv to be slower here than the
-others.  A libuEv timer is a `timerfd`, so setting it is a system call,
-where [libevent][1] and [libev][2] keep their timers in user space and
-only adjust a heap.  In return a libuEv timer is a file descriptor like
-any other, the kernel keeps the time, and the event loop has no timer
-bookkeeping of its own.
+it forward on every event.  Expect libuEv to be a little slower than
+[libev][2] here.  A libuEv timer is a `timerfd`, so setting it is a
+system call, where [libevent][1] and [libev][2] keep their timers in
+user space and only adjust a heap.  Moving a timer ahead needs no
+system call, but the benchmark's random timeouts sometimes move it
+back.  In return a libuEv timer is a file descriptor like any other,
+the kernel keeps the time, and the event loop has no timer bookkeeping
+of its own.
 
 [1]:      http://libevent.org
 [2]:      http://software.schmorp.de/pkg/libev.html
@@ -452,6 +455,7 @@ bookkeeping of its own.
 [5]:      https://github.com/troglobit/uftpd
 [6]:      https://github.com/troglobit/finit
 [7]:      http://libev.schmorp.de/bench.html
+[8]:      https://troglobit.com/post/2026-12-27-libuev-3.0/
 [libuEv]: https://github.com/troglobit/libuev
 [GLIBC workaround]: https://sourceware.org/glibc/wiki/Y2038ProofnessDesign
 [Dave Zarzycki, Apple]: http://www.youtube.com/watch?v=cD_s6Fjdri8

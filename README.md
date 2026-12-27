@@ -115,7 +115,7 @@ sudo make install-strip
 sudo ldconfig
 ```
 
-The resulting .so library is ~23 kiB.
+The resulting .so library is ~20 kiB.
 
 To build from GIT sources; clone the repository and run the `autogen.sh`
 script.  This requires GNU `automake`, `autoconf` and `libtool` to be

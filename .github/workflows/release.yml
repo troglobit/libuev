@@ -39,10 +39,7 @@ jobs:
           ./configure
       - name: Build release ...
         run: |
-          make release || (cat test/test-suite.log; false)
-          ls -lF ../
-          mkdir -p artifacts/
-          mv ../*.tar.* artifacts/
+          make distcheck || (cat test/test-suite.log; false)
       - name: Extract ChangeLog entry ...
         run: |
           ./doc/mkrel.sh < ChangeLog.md > release.md
@@ -53,4 +50,4 @@ jobs:
           prerelease: ${{ steps.build.outputs.pre }}
           makeLatest: ${{ steps.build.outputs.latest }}
           bodyFile: "release.md"
-          artifacts: "artifacts/*"
+          artifacts: "*.tar.gz"

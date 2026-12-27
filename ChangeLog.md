@@ -48,6 +48,8 @@ All notable changes to the project are documented in this file.
   with the monotonic clock
 - New script `bench/compare.sh`, runs the benchmark for libuEv, libev,
   and libevent, and plots the result with gnuplot
+- As of this release there are no XZ compressed tarballs, and no `.md5`
+  or `.sha256` files, GitHub lists a checksum for every release file
 
 ### Fixes
 - Fix `uev_io_set()` ignoring a new file descriptor, or new events, for

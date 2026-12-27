@@ -34,6 +34,41 @@
  */
 
 
+/* Monotonic time in nanoseconds */
+static int64_t now(void)
+{
+	struct timespec ts;
+
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+
+	return (int64_t)ts.tv_sec * 1000000000 + ts.tv_nsec;
+}
+
+/*
+ * A one-shot timer that is moved to a later time is not set again in
+ * the kernel, only the new deadline is saved.  When the timer expires
+ * ahead of its deadline, this function sets it to expire at the
+ * deadline instead.
+ *
+ * Returns non-zero if the timer expired early, no callback this time.
+ */
+int _uev_timer_early(uev_t *w)
+{
+	struct itimerspec time = { 0 };
+	int64_t deadline = w->u.t.deadline;
+
+	if (!deadline || deadline <= now())
+		return 0;
+
+	time.it_value.tv_sec  = deadline / 1000000000;
+	time.it_value.tv_nsec = deadline % 1000000000;
+	if (timerfd_settime(w->fd, TFD_TIMER_ABSTIME, &time, NULL) < 0)
+		return 0;
+	w->u.t.expires = deadline;
+
+	return 1;
+}
+
 static void msec2tspec(int msec, struct timespec *ts)
 {
 	if (msec) {
@@ -94,6 +129,8 @@ int uev_timer_init(uev_ctx_t *ctx, uev_t *w, uev_cb_t *cb, void *arg, int timeou
 
 	if (_uev_watcher_init(ctx, w, UEV_TIMER_TYPE, cb, arg, fd, UEV_READ))
 		goto exit;
+	w->u.t.deadline = 0;
+	w->u.t.expires  = 0;
 
 	if (uev_timer_set(w, timeout, period)) {
 		_uev_watcher_stop(w);
@@ -111,6 +148,10 @@ int uev_timer_init(uev_ctx_t *ctx, uev_t *w, uev_cb_t *cb, void *arg, int timeou
  * @param w        Watcher to reset
  * @param timeout  Timeout in milliseconds before @p cb is called, zero disarms timer
  * @param period   For periodic timers this is the period time that @p timeout is reset to
+ *
+ * Moving a running one-shot timer to a later time is cheap, the timer
+ * in the kernel is left as it is and corrected when it expires.  The
+ * callback is not called until the new timeout.
  *
  * Note, setting @p timeout to zero disarms the timer.  This is the
  * behavior of the underlying Linux function [timerfd_settime(2)](https://man7.org/linux/man-pages/man2/timerfd_settime.2.html)
@@ -145,11 +186,26 @@ int uev_timer_set(uev_t *w, int timeout, int period)
 
 	if (w->ctx->running) {
 		struct itimerspec time;
+		int64_t deadline = 0;
+
+		/* Only one-shot timers have a deadline, see _uev_timer_early() */
+		if (timeout && !period) {
+			deadline = now() + (int64_t)timeout * 1000000;
+
+			/* It is already set to expire before the new deadline */
+			if (w->u.t.expires && deadline >= w->u.t.expires) {
+				w->u.t.deadline = deadline;
+				return _uev_watcher_start(w);
+			}
+		}
 
 		msec2tspec(timeout, &time.it_value);
 		msec2tspec(period, &time.it_interval);
 		if (timerfd_settime(w->fd, 0, &time, NULL) < 0)
 			return 1;
+
+		w->u.t.deadline = deadline;
+		w->u.t.expires  = deadline;
 	}
 
 	return _uev_watcher_start(w);
@@ -190,6 +246,12 @@ int uev_timer_stop(uev_t *w)
 
 	close(w->fd);
 	w->fd = -1;
+
+	/* Cron watchers are stopped here too, and have no deadline */
+	if (UEV_TIMER_TYPE == w->type) {
+		w->u.t.deadline = 0;
+		w->u.t.expires  = 0;
+	}
 
 	return 0;
 }

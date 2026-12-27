@@ -328,7 +328,7 @@ int uev_run(uev_ctx_t *ctx, int flags)
 	while (ctx->running && ctx->watchers) {
 		struct epoll_event ee[UEV_MAX_EVENTS];
 		int maxevents = ctx->maxevents;
-		int i, nfds, rerun = 0;
+		int i, nfds, rerun = 0, handled = 0;
 
 		if (maxevents > UEV_MAX_EVENTS)
 			maxevents = UEV_MAX_EVENTS;
@@ -402,7 +402,8 @@ int uev_run(uev_ctx_t *ctx, int flags)
 				if (read(w->fd, &exp, sizeof(exp)) != sizeof(exp)) {
 					uev_timer_stop(w);
 					events = UEV_ERROR;
-				}
+				} else if (_uev_timer_early(w))
+					continue;
 
 				if (!w->u.t.period)
 					w->u.t.timeout = 0;
@@ -436,11 +437,13 @@ int uev_run(uev_ctx_t *ctx, int flags)
 			 * NOTE: Must be last action for watcher, the
 			 *       callback may delete itself.
 			 */
+			handled++;
 			if (w->cb)
 				w->cb(w, w->arg, events & UEV_EVENT_MASK);
 		}
 
-		if (flags & UEV_ONCE)
+		/* Only timers that expired early is not a pass, unless we must not block */
+		if ((flags & UEV_ONCE) && (handled || (flags & UEV_NONBLOCK)))
 			break;
 	}
 

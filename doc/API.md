@@ -219,6 +219,11 @@ int uev_timer_start (uev_t *w);                          /* Restart a stopped ti
 int uev_timer_stop  (uev_t *w);                          /* Stop a timer */
 ```
 
+Moving a running one-shot timer ahead with `uev_timer_set()` is cheap,
+so it is fine to do on every event, e.g., for an idle timeout.  The
+timer in the kernel is left as it is, and corrected when it expires.
+The callback is not called until the new timeout.
+
 
 Cron Watchers
 -------------

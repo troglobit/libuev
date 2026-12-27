@@ -20,6 +20,11 @@ All notable changes to the project are documented in this file.
   now.  Use `uev_cron_stop()` to stop it
 - The API documentation has moved to <https://troglobit.github.io/libuev/>
   and is now grouped by topic, with a navigation tree and a search box
+- Moving a running one-shot timer with `uev_timer_set()` no longer
+  costs a system call, as long as the new timeout is not before the
+  time the timer is set to expire in the kernel.  This makes an idle
+  timeout that is pushed ahead on every event almost free.  The size
+  of `uev_t` has changed, so this breaks the ABI
 - `uev_io_set()` on an active watcher, with the same descriptor, now
   changes the events with one system call instead of two
 - `bench`: new options, `-h` for usage text with examples, `-p` to use

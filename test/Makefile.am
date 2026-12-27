@@ -13,6 +13,7 @@ TESTS          += cronrun
 TESTS          += cronstart
 TESTS          += error
 TESTS          += io
+TESTS          += later
 TESTS          += nonblock
 TESTS          += resume
 TESTS          += signal

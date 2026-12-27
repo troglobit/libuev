@@ -109,6 +109,8 @@ struct uev;
 		struct {					\
 			int timeout;				\
 			int period;				\
+			int64_t deadline;			\
+			int64_t expires;			\
 		} t;						\
 	} u;							\
 								\
@@ -123,6 +125,7 @@ int _uev_watcher_start (struct uev *w);
 int _uev_watcher_stop  (struct uev *w);
 int _uev_watcher_active(struct uev *w);
 int _uev_watcher_rearm (struct uev *w);
+int _uev_timer_early   (struct uev *w);
 
 #endif /* LIBUEV_PRIVATE_H_ */
 

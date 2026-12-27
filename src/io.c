@@ -66,14 +66,29 @@ int uev_io_init(uev_ctx_t *ctx, uev_t *w, uev_cb_t *cb, void *arg, int fd, int e
  *
  * When the watcher is active and @p fd is the descriptor it already
  * watches, only the events are changed.  This is also how to rearm a
- * ::UEV_ONESHOT watcher.
+ * ::UEV_ONESHOT watcher.  With nothing to change the call is cheap, so
+ * it is fine to call for every descriptor before each uev_run().
  *
  * @return POSIX OK(0) or non-zero with @p errno set on error.
  */
 int uev_io_set(uev_t *w, int fd, int events)
 {
-	/* Same descriptor, modify in place, also rearms a oneshot watcher */
 	if (_uev_watcher_active(w) && fd == w->fd) {
+		/*
+		 * Nothing to change.  Adding it again is the cheapest way to
+		 * make sure the kernel still has it, that fails with EEXIST.
+		 * An edge triggered or oneshot watcher must be armed again.
+		 */
+		if (events == w->events && !(events & (UEV_EDGE | UEV_ONESHOT))) {
+			struct epoll_event ev;
+
+			ev.events   = events | EPOLLRDHUP;
+			ev.data.ptr = w;
+			if (!epoll_ctl(w->ctx->fd, EPOLL_CTL_ADD, fd, &ev) || errno == EEXIST)
+				return 0;
+		}
+
+		/* Same descriptor, modify in place, also rearms a oneshot watcher */
 		w->events = events;
 		if (!_uev_watcher_rearm(w))
 			return 0;

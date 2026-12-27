@@ -20,12 +20,13 @@ static void run(uev_ctx_t *ctx)
 
 int main(void)
 {
-	int a[2], b[2];
+	int a[2], b[2], c[2];
 	uev_ctx_t ctx;
-	uev_t w, p;
+	uev_t w, p, q;
 
 	fail_unless(socketpair(AF_UNIX, SOCK_STREAM, 0, a) == 0);
 	fail_unless(socketpair(AF_UNIX, SOCK_STREAM, 0, b) == 0);
+	fail_unless(socketpair(AF_UNIX, SOCK_STREAM, 0, c) == 0);
 	fail_unless(write(b[1], "b", 1) == 1);
 
 	fail_unless(uev_init(&ctx) == 0);
@@ -67,6 +68,23 @@ int main(void)
 	fail_unless(uev_io_set(&p, b[1], UEV_WRITE) == 0);
 	run(&ctx);
 	fail_unless(fd == b[1]);
+	fail_unless(ev & UEV_WRITE);
+
+	/* Nothing new, still active */
+	fail_unless(uev_io_set(&p, b[1], UEV_WRITE) == 0);
+	run(&ctx);
+	fail_unless(fd == b[1]);
+
+	/* Closed and reopened, same number and same events */
+	fail_unless(uev_io_stop(&p) == 0);
+	fail_unless(uev_io_init(&ctx, &q, cb, NULL, c[1], UEV_WRITE) == 0);
+	close(c[1]);
+	run(&ctx);
+	fail_unless(fd == -1);
+	fail_unless(dup2(a[1], c[1]) == c[1]);
+	fail_unless(uev_io_set(&q, c[1], UEV_WRITE) == 0);
+	run(&ctx);
+	fail_unless(fd == c[1]);
 	fail_unless(ev & UEV_WRITE);
 
 	return uev_exit(&ctx);

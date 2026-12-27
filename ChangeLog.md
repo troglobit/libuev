@@ -40,7 +40,9 @@ All notable changes to the project are documented in this file.
   timeout that is pushed ahead on every event almost free.  The size
   of `uev_t` has changed, so this breaks the ABI
 - `uev_io_set()` on an active watcher, with the same descriptor, now
-  changes the events with one system call instead of two
+  changes the events with one system call instead of two.  With the
+  same events as well it only checks that the kernel still knows the
+  descriptor, which takes half the time of that
 - `bench`: new options, `-h` for usage text with examples, `-p` to use
   pipes, and `-r NUM` to set the number of runs.  Times are now measured
   with the monotonic clock

@@ -36,12 +36,6 @@
  *     Reindent to Linux coding style
  */
 
-#ifdef HAVE_CONFIG_H
-#include "config.h"
-#else
-#define USE_PIPES
-#endif
-
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
@@ -62,7 +56,7 @@ typedef struct {
 } myarg_t;
 
 static int num_pipes, num_active, num_writes;
-static int timers, count, writes, fired;
+static int use_pipes, timers, count, writes, fired;
 static myarg_t *args;
 static int *pipes;
 static uev_t *evio;
@@ -154,7 +148,7 @@ static struct timeval *run_once(uev_ctx_t *ctx)
 int main(int argc, char **argv)
 {
 	struct rlimit rl;
-	int i, c;
+	int i, c, rc;
 	int *cp;
 	uev_ctx_t ctx;
 	extern char *optarg;
@@ -162,7 +156,7 @@ int main(int argc, char **argv)
 	num_pipes = 100;
 	num_active = 1;
 	num_writes = num_pipes;
-	while ((c = getopt(argc, argv, "a:n:tw:")) != -1) {
+	while ((c = getopt(argc, argv, "a:n:ptw:")) != -1) {
 		switch (c) {
 		case 'a':
 			num_active = atoi(optarg);
@@ -170,6 +164,10 @@ int main(int argc, char **argv)
 
 		case 'n':
 			num_pipes = atoi(optarg);
+			break;
+
+		case 'p':
+			use_pipes = 1;
 			break;
 
 		case 't':
@@ -208,12 +206,12 @@ int main(int argc, char **argv)
 			uev_timer_init(&ctx, &evto[i], timer_cb, NULL, 0, 0);
 		args[i].index = i;
 
-#ifdef USE_PIPES
-		if (pipe2(cp, O_NONBLOCK) == -1) {
-#else
-		if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK, 0, cp) == -1) {
-#endif
-			perror("pipe");
+		if (use_pipes)
+			rc = pipe2(cp, O_NONBLOCK);
+		else
+			rc = socketpair(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK, 0, cp);
+		if (rc == -1) {
+			perror(use_pipes ? "pipe2" : "socketpair");
 			exit(1);
 		}
 

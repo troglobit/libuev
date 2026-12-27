@@ -45,8 +45,8 @@
 #include <sys/resource.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
-#include <sys/time.h>
 #include <sys/types.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "uev.h"
@@ -99,12 +99,17 @@ static void timer_cb(uev_t *w, void *arg, int events)
 	/* nop */
 }
 
-static struct timeval *run_once(uev_ctx_t *ctx)
+static long usec(const struct timespec *from, const struct timespec *to)
 {
-	int *cp, i, space;
-	static struct timeval ta, ts, te;
+	return (to->tv_sec - from->tv_sec) * 1000000L + (to->tv_nsec - from->tv_nsec) / 1000;
+}
 
-	gettimeofday(&ta, NULL);
+static void run_once(uev_ctx_t *ctx)
+{
+	struct timespec ta, ts, te;
+	int *cp, i, space;
+
+	clock_gettime(CLOCK_MONOTONIC, &ta);
 	for (cp = pipes, i = 0; i < num_pipes; i++, cp += 2) {
 		if (uev_io_set(&evio[i], cp[0], UEV_READ))
 			die("uev_io_set");
@@ -126,19 +131,13 @@ static struct timeval *run_once(uev_ctx_t *ctx)
 	count = 0;
 	writes = num_writes;
 
-	gettimeofday(&ts, NULL);
+	clock_gettime(CLOCK_MONOTONIC, &ts);
 	do {
 		uev_run(ctx, UEV_ONCE | UEV_NONBLOCK);
 	} while (count != fired);
-	gettimeofday(&te, NULL);
+	clock_gettime(CLOCK_MONOTONIC, &te);
 
-	timersub(&te, &ta, &ta);
-	timersub(&te, &ts, &ts);
-	fprintf(stdout, "%8ld %8ld\n",
-		ta.tv_sec * 1000000L + ta.tv_usec,
-		ts.tv_sec * 1000000L + ts.tv_usec);
-
-	return &te;
+	printf("%8ld %8ld\n", usec(&ta, &te), usec(&ts, &te));
 }
 
 static int usage(int rc)

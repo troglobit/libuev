@@ -273,6 +273,14 @@ int main(int argc, char **argv)
 	for (i = 0; i < num_runs; i++)
 		run_once(&ctx);
 
+	uev_exit(&ctx);
+	for (i = 0; i < num_pipes * 2; i++)
+		close(pipes[i]);
+	free(pipes);
+	free(evto);
+	free(evio);
+	free(args);
+
 	return 0;
 }
 

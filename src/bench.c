@@ -136,22 +136,52 @@ static struct timeval *run_once(uev_ctx_t *ctx)
 	return &te;
 }
 
+static int usage(int rc)
+{
+	fprintf(rc ? stderr : stdout,
+		"Usage: bench [-hpt] [-a NUM] [-n NUM] [-w NUM]\n"
+		"\n"
+		"Options:\n"
+		"  -a NUM  Active descriptors, written to at the start, default: 1\n"
+		"  -h      Show this help text\n"
+		"  -n NUM  Number of descriptor pairs, default: 100\n"
+		"  -p      Use pipes instead of socket pairs\n"
+		"  -t      Add a timer per descriptor, set again on every event\n"
+		"  -w NUM  Writes passed on, each event writes to the next descriptor\n"
+		"          until none remain, default: 100\n"
+		"\n"
+		"Runs twice and prints one line per run, with two times in microseconds:\n"
+		"the whole run, including setting up the watchers, and the event loop\n"
+		"alone.  The loop handles the active descriptors plus the writes.\n"
+		"\n"
+		"Examples:\n"
+		"  bench                               100 socket pairs, one active\n"
+		"  bench -n 1000 -a 100                Many descriptors, few active\n"
+		"  bench -n 1000 -a 1000 -w 10000      All active, long chains\n"
+		"  bench -n 1000 -a 100 -t             Same as the second, with timers\n"
+		"  bench -n 1000 -a 100 -p             Same as the second, on pipes\n");
+
+	return rc;
+}
+
 int main(int argc, char **argv)
 {
 	struct rlimit rl;
 	int i, c, rc;
 	int *cp;
 	uev_ctx_t ctx;
-	extern char *optarg;
 
 	num_pipes = 100;
 	num_active = 1;
 	num_writes = num_pipes;
-	while ((c = getopt(argc, argv, "a:n:ptw:")) != -1) {
+	while ((c = getopt(argc, argv, ":a:hn:ptw:")) != -1) {
 		switch (c) {
 		case 'a':
 			num_active = atoi(optarg);
 			break;
+
+		case 'h':
+			return usage(0);
 
 		case 'n':
 			num_pipes = atoi(optarg);
@@ -169,9 +199,15 @@ int main(int argc, char **argv)
 			num_writes = atoi(optarg);
 			break;
 
+		case ':':
+			fprintf(stderr, "bench: option -%c requires an argument\n\n", optopt);
+			return usage(1);
+
 		default:
-			fprintf(stderr, "Illegal argument \"%c\"\n", c);
-			return 1;
+			if (optopt == '?')
+				return usage(0);
+			fprintf(stderr, "bench: invalid option -%c\n\n", optopt);
+			return usage(1);
 		}
 	}
 

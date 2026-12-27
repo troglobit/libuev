@@ -415,7 +415,16 @@ server [uftpd][5], and the Linux `/sbin/init` replacement [finit][6].
 Both successfully employ [libuEv][].
 
 Also see the `bench.c` program (<kbd>make -C src bench</kbd>) for
-[reference benchmarks][7] against [libevent][1] and [libev][2].
+[reference benchmarks][7] against [libevent][1] and [libev][2].  Run
+<kbd>src/bench -h</kbd> for the options and a few examples.
+
+With `-t` the benchmark sets a timer for every descriptor, and pushes
+it forward on every event.  Expect libuEv to be slower here than the
+others.  A libuEv timer is a `timerfd`, so setting it is a system call,
+where [libevent][1] and [libev][2] keep their timers in user space and
+only adjust a heap.  In return a libuEv timer is a file descriptor like
+any other, the kernel keeps the time, and the event loop has no timer
+bookkeeping of its own.
 
 [1]:      http://libevent.org
 [2]:      http://software.schmorp.de/pkg/libev.html

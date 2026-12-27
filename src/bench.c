@@ -120,21 +120,12 @@ static struct timeval *run_once(uev_ctx_t *ctx)
 
 	count = 0;
 	writes = num_writes;
-	{
-		int xcount = 0;
 
-		gettimeofday(&ts, NULL);
-
-		do {
-			uev_run(ctx, UEV_ONCE | UEV_NONBLOCK);
-			xcount++;
-		} while (count != fired);
-
-		gettimeofday(&te, NULL);
-
-		if (xcount != count)
-			fprintf(stderr, "Xcount: %d, Rcount: %d\n", xcount, count);
-	}
+	gettimeofday(&ts, NULL);
+	do {
+		uev_run(ctx, UEV_ONCE | UEV_NONBLOCK);
+	} while (count != fired);
+	gettimeofday(&te, NULL);
 
 	timersub(&te, &ta, &ta);
 	timersub(&te, &ts, &ts);

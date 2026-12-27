@@ -13,7 +13,7 @@ Package: libuev-dev
 Priority: optional
 Section: libdevel
 Architecture: any
-Depends: ${misc:Depends}, libuev3 (= ${binary:Version})
+Depends: ${misc:Depends}, libuev4 (= ${binary:Version})
 Description: static library, header files, and docs for libuev
  Static library, header files, and documentation for libuEv
  .
@@ -25,7 +25,7 @@ Description: static library, header files, and docs for libuev
  Experienced developers may appreciate libuEv is built on top of modern
  Linux APIs like epoll, eventfd, timerf, and signalfd.
 
-Package: libuev3
+Package: libuev4
 Replaces: libuev, libuev2
 Conflicts: libuev, libuev2
 Provides: libuev, libuev2

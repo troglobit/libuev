@@ -64,13 +64,22 @@ int uev_io_init(uev_ctx_t *ctx, uev_t *w, uev_cb_t *cb, void *arg, int fd, int e
  * @param fd      New file descriptor to monitor
  * @param events  Requested events to watch for, a mask of ::UEV_READ and ::UEV_WRITE
  *
+ * When the watcher is active and @p fd is the descriptor it already
+ * watches, only the events are changed.  This is also how to rearm a
+ * ::UEV_ONESHOT watcher.
+ *
  * @return POSIX OK(0) or non-zero with @p errno set on error.
  */
 int uev_io_set(uev_t *w, int fd, int events)
 {
-	if ((events & UEV_ONESHOT) && _uev_watcher_active(w) &&
-	    fd == w->fd && events == w->events)
-		return _uev_watcher_rearm(w);
+	/* Same descriptor, modify in place, also rearms a oneshot watcher */
+	if (_uev_watcher_active(w) && fd == w->fd) {
+		w->events = events;
+		if (!_uev_watcher_rearm(w))
+			return 0;
+
+		/* Not in the kernel, e.g., closed and reopened, start over */
+	}
 
 	/* Ignore any errors, only to clean up anything lingering ... */
 	uev_io_stop(w);

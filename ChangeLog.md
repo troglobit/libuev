@@ -20,6 +20,8 @@ All notable changes to the project are documented in this file.
   now.  Use `uev_cron_stop()` to stop it
 - The API documentation has moved to <https://troglobit.github.io/libuev/>
   and is now grouped by topic, with a navigation tree and a search box
+- `uev_io_set()` on an active watcher, with the same descriptor, now
+  changes the events with one system call instead of two
 
 ### Fixes
 - Fix `uev_io_set()` ignoring a new file descriptor, or new events, for

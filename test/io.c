@@ -1,4 +1,4 @@
-/* Verifies uev_io_set() on an active oneshot watcher */
+/* Verifies uev_io_set() on an active watcher */
 #include "check.h"
 #include <sys/socket.h>
 
@@ -22,7 +22,7 @@ int main(void)
 {
 	int a[2], b[2];
 	uev_ctx_t ctx;
-	uev_t w;
+	uev_t w, p;
 
 	fail_unless(socketpair(AF_UNIX, SOCK_STREAM, 0, a) == 0);
 	fail_unless(socketpair(AF_UNIX, SOCK_STREAM, 0, b) == 0);
@@ -48,6 +48,26 @@ int main(void)
 	fail_unless(uev_io_set(&w, a[0], UEV_WRITE | UEV_ONESHOT) == 0);
 	run(&ctx);
 	fail_unless(fd == a[0]);
+
+	/* New events, same descriptor, not oneshot */
+	fail_unless(uev_io_init(&ctx, &p, cb, NULL, b[1], UEV_READ) == 0);
+	run(&ctx);
+	fail_unless(fd == -1);
+	fail_unless(uev_io_set(&p, b[1], UEV_WRITE) == 0);
+	run(&ctx);
+	fail_unless(fd == b[1]);
+	fail_unless(ev & UEV_WRITE);
+	fail_unless(uev_io_set(&p, b[1], UEV_READ) == 0);
+	run(&ctx);
+	fail_unless(fd == -1);
+
+	/* Descriptor closed and reopened with the same number */
+	close(b[1]);
+	fail_unless(dup2(a[1], b[1]) == b[1]);
+	fail_unless(uev_io_set(&p, b[1], UEV_WRITE) == 0);
+	run(&ctx);
+	fail_unless(fd == b[1]);
+	fail_unless(ev & UEV_WRITE);
 
 	return uev_exit(&ctx);
 }

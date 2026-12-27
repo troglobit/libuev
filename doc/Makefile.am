@@ -1,5 +1,5 @@
 dist_doc_DATA  = API.md
-EXTRA_DIST     = Doxyfile.in libuev.css img mkrel.sh
+EXTRA_DIST     = Doxyfile.in alerts.awk libuev.css img mkrel.sh
 DISTCLEANFILES = libuev.tag
 
 if ENABLE_HTML
@@ -22,7 +22,10 @@ uninstall-local:
 	-rm -rf $(DESTDIR)$(pkghtmldir)
 
 clean-local:
-	-rm -rf html
+	-rm -rf html libuev.tag
 
+# The README is the main page and refers to its logo by path in the repo
 doc:  doxygen-doc
+	$(MKDIR_P) html/doc/img
+	$(INSTALL_DATA) $(srcdir)/img/logo-tagline.svg html/doc/img/
 endif

@@ -36,6 +36,10 @@
  *     Reindent to Linux coding style
  */
 
+#ifdef HAVE_CONFIG_H
+#include "config.h"
+#endif
+
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
@@ -49,18 +53,9 @@
 #include <time.h>
 #include <unistd.h>
 
-#include "uev.h"
-
-typedef struct {
-	int index;
-} myarg_t;
-
 static int num_pipes, num_active, num_writes, num_runs;
 static int use_pipes, timers, count, writes, fired;
-static myarg_t *args;
 static int *pipes;
-static uev_t *evio;
-static uev_t *evto;
 
 static void die(const char *what)
 {
@@ -68,18 +63,18 @@ static void die(const char *what)
 	exit(1);
 }
 
-static void read_cb(uev_t *w, void *arg, int events)
+static void loop_touch(int idx);
+
+/* Every backend calls this when descriptor pair idx is readable on fd */
+static void on_read(int idx, int fd)
 {
-	int idx, widx;
+	int widx = idx + 1;
 	u_char ch;
-	myarg_t *m = arg;
 
-	idx  = m->index;
-	widx = idx + 1;
-	if (timers && uev_timer_set(&evto[idx], 10000 + drand48() * 1000, 0))
-		die("uev_timer_set");
+	if (timers)
+		loop_touch(idx);
 
-	if (read(w->fd, &ch, sizeof(ch)) != sizeof(ch))
+	if (read(fd, &ch, sizeof(ch)) != sizeof(ch))
 		die("read");
 	count++;
 	if (writes) {
@@ -94,31 +89,236 @@ static void read_cb(uev_t *w, void *arg, int events)
 	}
 }
 
+/*
+ * The backends, one per event loop.  Each has the same six functions:
+ *
+ *   loop_setup()    Create the event loop and a watcher per descriptor pair
+ *   loop_set()      Watch fd for input, called again at the start of every
+ *                   run, with -t also set the timer, 10-11 seconds from now
+ *   loop_touch()    With -t, push the timer forward, called on every event
+ *   loop_poll()     One pass of the event loop, without blocking
+ *   loop_name()     Name and version of the event loop
+ *   loop_cleanup()  Close the event loop
+ */
+#if defined(BENCH_LIBEV)
+#include <ev.h>
+
+static struct ev_loop *loop;
+static ev_timer *evto;
+static ev_io *evio;
+
+static void read_cb(struct ev_loop *l, ev_io *w, int events)
+{
+	on_read(w - evio, w->fd);
+}
+
+static void timer_cb(struct ev_loop *l, ev_timer *w, int events)
+{
+	/* nop */
+}
+
+static void loop_setup(void)
+{
+	int i;
+
+	evio = calloc(num_pipes, sizeof(*evio));
+	evto = calloc(num_pipes, sizeof(*evto));
+	loop = ev_default_loop(0);
+	if (!evio || !evto || !loop)
+		die("setup");
+
+	for (i = 0; i < num_pipes; i++) {
+		ev_init(&evio[i], read_cb);
+		ev_init(&evto[i], timer_cb);
+	}
+}
+
+static void loop_touch(int idx)
+{
+	evto[idx].repeat = 10. + drand48();
+	ev_timer_again(loop, &evto[idx]);
+}
+
+static void loop_set(int idx, int fd)
+{
+	if (ev_is_active(&evio[idx]))
+		ev_io_stop(loop, &evio[idx]);
+	ev_io_set(&evio[idx], fd, EV_READ);
+	ev_io_start(loop, &evio[idx]);
+
+	if (timers)
+		loop_touch(idx);
+}
+
+static void loop_poll(void)
+{
+	ev_run(loop, EVRUN_ONCE | EVRUN_NOWAIT);
+}
+
+static const char *loop_name(void)
+{
+	static char buf[32];
+
+	snprintf(buf, sizeof(buf), "libev %d.%d", ev_version_major(), ev_version_minor());
+
+	return buf;
+}
+
+static void loop_cleanup(void)
+{
+	ev_loop_destroy(loop);
+	free(evto);
+	free(evio);
+}
+
+#elif defined(BENCH_LIBEVENT)
+#include <event2/event.h>
+#include <event2/event_struct.h>
+
+static struct event_base *base;
+static struct event *evio;
+
+static void read_cb(evutil_socket_t fd, short events, void *arg)
+{
+	on_read((struct event *)arg - evio, fd);
+}
+
+static void loop_setup(void)
+{
+	evio = calloc(num_pipes, sizeof(*evio));
+	base = event_base_new();
+	if (!evio || !base)
+		die("setup");
+}
+
+/* In libevent the timeout belongs to the event, adding it again moves it */
+static void loop_touch(int idx)
+{
+	struct timeval tv = { 10, drand48() * 1e6 };
+
+	if (event_add(&evio[idx], &tv))
+		die("event_add");
+}
+
+static void loop_set(int idx, int fd)
+{
+	if (event_initialized(&evio[idx]))
+		event_del(&evio[idx]);
+	event_assign(&evio[idx], base, fd, EV_READ | EV_PERSIST, read_cb, &evio[idx]);
+
+	if (timers)
+		loop_touch(idx);
+	else if (event_add(&evio[idx], NULL))
+		die("event_add");
+}
+
+static void loop_poll(void)
+{
+	event_base_loop(base, EVLOOP_ONCE | EVLOOP_NONBLOCK);
+}
+
+static const char *loop_name(void)
+{
+	static char buf[32];
+
+	snprintf(buf, sizeof(buf), "libevent %s", event_get_version());
+
+	return buf;
+}
+
+static void loop_cleanup(void)
+{
+	event_base_free(base);
+	free(evio);
+}
+
+#else  /* libuEv */
+#include "uev.h"
+
+static uev_ctx_t ctx;
+static uev_t *evio;
+static uev_t *evto;
+
+static void read_cb(uev_t *w, void *arg, int events)
+{
+	on_read(w - evio, w->fd);
+}
+
 static void timer_cb(uev_t *w, void *arg, int events)
 {
 	/* nop */
 }
+
+static void loop_setup(void)
+{
+	int i;
+
+	evio = calloc(num_pipes, sizeof(*evio));
+	evto = calloc(num_pipes, sizeof(*evto));
+	if (!evio || !evto || uev_init(&ctx))
+		die("setup");
+
+	for (i = 0; i < num_pipes; i++) {
+		if (uev_io_init(&ctx, &evio[i], read_cb, NULL, pipes[2 * i], UEV_READ))
+			die("uev_io_init");
+
+		if (timers && uev_timer_init(&ctx, &evto[i], timer_cb, NULL, 0, 0))
+			die("uev_timer_init");
+	}
+}
+
+static void loop_touch(int idx)
+{
+	if (uev_timer_set(&evto[idx], 10000 + drand48() * 1000, 0))
+		die("uev_timer_set");
+}
+
+static void loop_set(int idx, int fd)
+{
+	if (uev_io_set(&evio[idx], fd, UEV_READ))
+		die("uev_io_set");
+
+	if (timers)
+		loop_touch(idx);
+}
+
+static void loop_poll(void)
+{
+	uev_run(&ctx, UEV_ONCE | UEV_NONBLOCK);
+}
+
+static const char *loop_name(void)
+{
+#ifdef PACKAGE_VERSION
+	return "libuEv " PACKAGE_VERSION;
+#else
+	return "libuEv";
+#endif
+}
+
+static void loop_cleanup(void)
+{
+	uev_exit(&ctx);
+	free(evto);
+	free(evio);
+}
+#endif
 
 static long usec(const struct timespec *from, const struct timespec *to)
 {
 	return (to->tv_sec - from->tv_sec) * 1000000L + (to->tv_nsec - from->tv_nsec) / 1000;
 }
 
-static void run_once(uev_ctx_t *ctx)
+static void run_once(void)
 {
 	struct timespec ta, ts, te;
-	int *cp, i, space;
+	int i, space;
 
 	clock_gettime(CLOCK_MONOTONIC, &ta);
-	for (cp = pipes, i = 0; i < num_pipes; i++, cp += 2) {
-		if (uev_io_set(&evio[i], cp[0], UEV_READ))
-			die("uev_io_set");
+	for (i = 0; i < num_pipes; i++)
+		loop_set(i, pipes[2 * i]);
 
-		if (timers && uev_timer_set(&evto[i], 10000 + drand48() * 1000, 0))
-			die("uev_timer_set");
-	}
-
-	uev_run(ctx, UEV_ONCE | UEV_NONBLOCK);
+	loop_poll();
 
 	fired = 0;
 	space = num_pipes / num_active;
@@ -133,7 +333,7 @@ static void run_once(uev_ctx_t *ctx)
 
 	clock_gettime(CLOCK_MONOTONIC, &ts);
 	do {
-		uev_run(ctx, UEV_ONCE | UEV_NONBLOCK);
+		loop_poll();
 	} while (count != fired);
 	clock_gettime(CLOCK_MONOTONIC, &te);
 
@@ -143,7 +343,7 @@ static void run_once(uev_ctx_t *ctx)
 static int usage(int rc)
 {
 	fprintf(rc ? stderr : stdout,
-		"Usage: bench [-hpt] [-a NUM] [-n NUM] [-r NUM] [-w NUM]\n"
+		"Usage: bench [-hptv] [-a NUM] [-n NUM] [-r NUM] [-w NUM]\n"
 		"\n"
 		"Options:\n"
 		"  -a NUM  Active descriptors, written to at the start, default: 1\n"
@@ -152,6 +352,7 @@ static int usage(int rc)
 		"  -p      Use pipes instead of socket pairs\n"
 		"  -r NUM  Number of runs, default: 2\n"
 		"  -t      Add a timer per descriptor, set again on every event\n"
+		"  -v      Show which event loop this benchmark is built for\n"
 		"  -w NUM  Writes passed on, each event writes to the next descriptor\n"
 		"          until none remain, default: 100\n"
 		"\n"
@@ -176,14 +377,12 @@ int main(int argc, char **argv)
 	struct rlimit rl;
 	rlim_t need;
 	int i, c, rc;
-	int *cp;
-	uev_ctx_t ctx;
 
 	num_pipes = 100;
 	num_active = 1;
 	num_writes = num_pipes;
 	num_runs = 2;
-	while ((c = getopt(argc, argv, ":a:hn:pr:tw:")) != -1) {
+	while ((c = getopt(argc, argv, ":a:hn:pr:tvw:")) != -1) {
 		switch (c) {
 		case 'a':
 			num_active = atoi(optarg);
@@ -207,6 +406,10 @@ int main(int argc, char **argv)
 		case 't':
 			timers = 1;
 			break;
+
+		case 'v':
+			puts(loop_name());
+			return 0;
 
 		case 'w':
 			num_writes = atoi(optarg);
@@ -244,42 +447,27 @@ int main(int argc, char **argv)
 		}
 	}
 
-	args   = calloc(num_pipes, sizeof(myarg_t));
-	evio   = calloc(num_pipes, sizeof(uev_t));
-	evto   = calloc(num_pipes, sizeof(uev_t));
-	pipes  = calloc(num_pipes * 2, sizeof(int));
-	if (!args || !evio || !evto || !pipes)
+	pipes = calloc(num_pipes * 2, sizeof(int));
+	if (!pipes)
 		die("calloc");
 
-	if (uev_init(&ctx))
-		die("uev_init");
-
-	for (cp = pipes, i = 0; i < num_pipes; i++, cp += 2) {
-		if (timers && uev_timer_init(&ctx, &evto[i], timer_cb, NULL, 0, 0))
-			die("uev_timer_init");
-		args[i].index = i;
-
+	for (i = 0; i < num_pipes; i++) {
 		if (use_pipes)
-			rc = pipe2(cp, O_NONBLOCK);
+			rc = pipe2(&pipes[2 * i], O_NONBLOCK);
 		else
-			rc = socketpair(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK, 0, cp);
+			rc = socketpair(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK, 0, &pipes[2 * i]);
 		if (rc == -1)
 			die(use_pipes ? "pipe2" : "socketpair");
-
-		if (uev_io_init(&ctx, &evio[i], read_cb, &args[i], cp[0], UEV_READ))
-			die("uev_io_init");
 	}
 
+	loop_setup();
 	for (i = 0; i < num_runs; i++)
-		run_once(&ctx);
+		run_once();
+	loop_cleanup();
 
-	uev_exit(&ctx);
 	for (i = 0; i < num_pipes * 2; i++)
 		close(pipes[i]);
 	free(pipes);
-	free(evto);
-	free(evio);
-	free(args);
 
 	return 0;
 }

@@ -51,3 +51,7 @@ ul.page-outline div.item,
 .sm-dox ul a:active {
 	font-size: 0.875rem;
 }
+
+/* Keep the logo in the page header at a sensible size */
+#titlearea td { vertical-align: middle; }
+#projectlogo img { height: 60px; width: auto; }

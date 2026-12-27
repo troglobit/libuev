@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="libuEv">
+<title>libuEv</title>
+<style>@media (prefers-color-scheme:dark){[fill="#14213d"]{fill:#e5e7eb}[stroke="#14213d"]{stroke:#e5e7eb}[fill="#f59e0b"]{fill:#fbbf24}[stroke="#f59e0b"]{stroke:#fbbf24}[fill="#566176"]{fill:#94a3b8}[stroke="#566176"]{stroke:#94a3b8}}</style>
+<g transform="translate(4 3)">
+<path d="M29.22 94.18A46 46 0 1 1 69.56 105" fill="none" stroke="#14213d" stroke-width="8" stroke-linecap="round"/>
+<path d="M55.87 107.91L71.64 114.78L67.48 95.2Z" fill="#14213d" stroke="#14213d" stroke-width="2" stroke-linejoin="round"/>
+<path d="M44 38V62a16 16 0 0 0 32 0V38M44 62V112" fill="none" stroke="#f59e0b" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

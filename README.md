@@ -1,7 +1,10 @@
-µEv | Simple event loop for Linux
-==================================
+<div align="center">
+
+<img src="doc/img/logo-tagline.svg" alt="µEv | Simple event loop for Linux" width="370">
+
 [![License Badge][]][License] [![GitHub Status][]][GitHub] [![Docs Status][]][Docs] [![Coverity Status][]][Coverity Scan]
 
+</div>
 
 * [Introduction](#introduction)
 * [API](doc/API.md)
@@ -17,7 +20,6 @@
 * [Performance](#performance)
 * [Build & Install](#build--install)
 * [Origin & References](#origin--references)
-
 
 > [!WARNING]
 > libuEv v3.0 breaks both the ABI and the API of v2.x.  Every program

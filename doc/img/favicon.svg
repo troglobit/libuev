@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="libuEv">
+<title>libuEv</title>
+<rect width="128" height="128" rx="28" fill="#0f172a"/>
+<g transform="translate(8.2 6.4) scale(.93)">
+<path d="M31.05 95.75A46 46 0 1 1 59.2 106" fill="none" stroke="#e5e7eb" stroke-width="10" stroke-linecap="round"/>
+<path d="M44 38V62a16 16 0 0 0 32 0V38M44 62V112" fill="none" stroke="#fbbf24" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

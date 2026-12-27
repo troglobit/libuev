@@ -3,6 +3,7 @@ SUBDIRS             = src test
 DIST_SUBDIRS        = doc src examples test
 doc_DATA            = README.md LICENSE
 EXTRA_DIST          = README.md LICENSE AUTHORS ChangeLog.md
+EXTRA_DIST         += bench/compare.sh bench/plot.gp
 
 if ENABLE_EXAMPLES
 SUBDIRS            += examples

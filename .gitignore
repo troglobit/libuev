@@ -29,7 +29,8 @@ Makefile.in
 aclocal.m4
 ar-lib
 autom4te.cache
-bench
+/src/bench
+/bench/results
 libuev*.tar.*
 libuev.pc
 !libuev.pc.in

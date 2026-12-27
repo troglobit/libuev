@@ -25,6 +25,8 @@ All notable changes to the project are documented in this file.
 - `bench`: new options, `-h` for usage text with examples, `-p` to use
   pipes, and `-r NUM` to set the number of runs.  Times are now measured
   with the monotonic clock
+- New script `bench/compare.sh`, runs the benchmark for libuEv, libev,
+  and libevent, and plots the result with gnuplot
 
 ### Fixes
 - Fix `uev_io_set()` ignoring a new file descriptor, or new events, for

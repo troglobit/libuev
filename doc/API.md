@@ -418,6 +418,13 @@ Also see the `bench.c` program (<kbd>make -C src bench</kbd>) for
 [reference benchmarks][7] against [libevent][1] and [libev][2].  Run
 <kbd>src/bench -h</kbd> for the options and a few examples.
 
+To run the comparison yourself, install the development files for
+[libevent][1] and [libev][2], and gnuplot, then run the script
+<kbd>bench/compare.sh</kbd>.  It builds `bench.c` for each event loop,
+so all of them run the same test, and leaves the data and diagrams in
+`bench/results/`.  From a git checkout it also includes an older
+release of libuEv.  The settings are listed at the top of the script.
+
 With `-t` the benchmark sets a timer for every descriptor, and pushes
 it forward on every event.  Expect libuEv to be slower here than the
 others.  A libuEv timer is a `timerfd`, so setting it is a system call,

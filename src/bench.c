@@ -62,6 +62,12 @@ static int *pipes;
 static uev_t *evio;
 static uev_t *evto;
 
+static void die(const char *what)
+{
+	perror(what);
+	exit(1);
+}
+
 static void read_cb(uev_t *w, void *arg, int events)
 {
 	int idx, widx;
@@ -70,18 +76,18 @@ static void read_cb(uev_t *w, void *arg, int events)
 
 	idx  = m->index;
 	widx = idx + 1;
-	if (timers)
-		uev_timer_set(&evto[idx], 10000 + drand48() * 1000, 0);
+	if (timers && uev_timer_set(&evto[idx], 10000 + drand48() * 1000, 0))
+		die("uev_timer_set");
 
-	count += read(w->fd, &ch, sizeof(ch));
+	if (read(w->fd, &ch, sizeof(ch)) != sizeof(ch))
+		die("read");
+	count++;
 	if (writes) {
 		if (widx >= num_pipes)
 			widx -= num_pipes;
 
-		if (write(pipes[2 * widx + 1], "e", 1) < 0) {
-			perror("write()");
-			abort();
-		}
+		if (write(pipes[2 * widx + 1], "e", 1) < 0)
+			die("write");
 
 		writes--;
 		fired++;
@@ -100,10 +106,11 @@ static struct timeval *run_once(uev_ctx_t *ctx)
 
 	gettimeofday(&ta, NULL);
 	for (cp = pipes, i = 0; i < num_pipes; i++, cp += 2) {
-		uev_io_set(&evio[i], cp[0], UEV_READ);
+		if (uev_io_set(&evio[i], cp[0], UEV_READ))
+			die("uev_io_set");
 
-		if (timers)
-			uev_timer_set(&evto[i], 10000 + drand48() * 1000, 0);
+		if (timers && uev_timer_set(&evto[i], 10000 + drand48() * 1000, 0))
+			die("uev_timer_set");
 	}
 
 	uev_run(ctx, UEV_ONCE | UEV_NONBLOCK);
@@ -112,10 +119,8 @@ static struct timeval *run_once(uev_ctx_t *ctx)
 	space = num_pipes / num_active;
 	space = space * 2;
 	for (i = 0; i < num_active; i++, fired++) {
-		if (write(pipes[i * space + 1], "e", 1) < 0) {
-			perror("write()");
-			abort();
-		}
+		if (write(pipes[i * space + 1], "e", 1) < 0)
+			die("write");
 	}
 
 	count = 0;
@@ -167,6 +172,7 @@ static int usage(int rc)
 int main(int argc, char **argv)
 {
 	struct rlimit rl;
+	rlim_t need;
 	int i, c, rc;
 	int *cp;
 	uev_ctx_t ctx;
@@ -211,38 +217,50 @@ int main(int argc, char **argv)
 		}
 	}
 
-	rl.rlim_cur = rl.rlim_max = num_pipes * 3 + 50;
-	if (setrlimit(RLIMIT_NOFILE, &rl) == -1) {
-		perror("setrlimit");
+	if (num_pipes < 1 || num_active < 1 || num_active > num_pipes || num_writes < 0) {
+		fprintf(stderr, "bench: need -n at least 1, -a from 1 to -n, and -w not negative\n");
 		return 1;
+	}
+
+	/* Two descriptors per pair, one per timer, and some to spare */
+	need = (rlim_t)num_pipes * 3 + 50;
+	if (getrlimit(RLIMIT_NOFILE, &rl) == -1)
+		die("getrlimit");
+	if (rl.rlim_cur < need) {
+		rl.rlim_cur = need;
+		if (rl.rlim_max < need)
+			rl.rlim_max = need;
+		if (setrlimit(RLIMIT_NOFILE, &rl) == -1) {
+			fprintf(stderr, "bench: cannot raise the limit to %lu open files: %s\n",
+				(unsigned long)need, strerror(errno));
+			return 1;
+		}
 	}
 
 	args   = calloc(num_pipes, sizeof(myarg_t));
 	evio   = calloc(num_pipes, sizeof(uev_t));
 	evto   = calloc(num_pipes, sizeof(uev_t));
 	pipes  = calloc(num_pipes * 2, sizeof(int));
-	if (!args || !evio || !evto || !pipes) {
-		perror("calloc");
-		return 1;
-	}
+	if (!args || !evio || !evto || !pipes)
+		die("calloc");
 
-	uev_init(&ctx);
+	if (uev_init(&ctx))
+		die("uev_init");
 
 	for (cp = pipes, i = 0; i < num_pipes; i++, cp += 2) {
-		if (timers)
-			uev_timer_init(&ctx, &evto[i], timer_cb, NULL, 0, 0);
+		if (timers && uev_timer_init(&ctx, &evto[i], timer_cb, NULL, 0, 0))
+			die("uev_timer_init");
 		args[i].index = i;
 
 		if (use_pipes)
 			rc = pipe2(cp, O_NONBLOCK);
 		else
 			rc = socketpair(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK, 0, cp);
-		if (rc == -1) {
-			perror(use_pipes ? "pipe2" : "socketpair");
-			exit(1);
-		}
+		if (rc == -1)
+			die(use_pipes ? "pipe2" : "socketpair");
 
-		uev_io_init(&ctx, &evio[i], read_cb, &args[i], cp[0], UEV_READ);
+		if (uev_io_init(&ctx, &evio[i], read_cb, &args[i], cp[0], UEV_READ))
+			die("uev_io_init");
 	}
 
 	for (i = 0; i < 2; i++)

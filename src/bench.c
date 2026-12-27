@@ -55,7 +55,7 @@ typedef struct {
 	int index;
 } myarg_t;
 
-static int num_pipes, num_active, num_writes;
+static int num_pipes, num_active, num_writes, num_runs;
 static int use_pipes, timers, count, writes, fired;
 static myarg_t *args;
 static int *pipes;
@@ -143,27 +143,30 @@ static void run_once(uev_ctx_t *ctx)
 static int usage(int rc)
 {
 	fprintf(rc ? stderr : stdout,
-		"Usage: bench [-hpt] [-a NUM] [-n NUM] [-w NUM]\n"
+		"Usage: bench [-hpt] [-a NUM] [-n NUM] [-r NUM] [-w NUM]\n"
 		"\n"
 		"Options:\n"
 		"  -a NUM  Active descriptors, written to at the start, default: 1\n"
 		"  -h      Show this help text\n"
 		"  -n NUM  Number of descriptor pairs, default: 100\n"
 		"  -p      Use pipes instead of socket pairs\n"
+		"  -r NUM  Number of runs, default: 2\n"
 		"  -t      Add a timer per descriptor, set again on every event\n"
 		"  -w NUM  Writes passed on, each event writes to the next descriptor\n"
 		"          until none remain, default: 100\n"
 		"\n"
-		"Runs twice and prints one line per run, with two times in microseconds:\n"
-		"the whole run, including setting up the watchers, and the event loop\n"
-		"alone.  The loop handles the active descriptors plus the writes.\n"
+		"Prints one line per run, with two times in microseconds: the whole run,\n"
+		"including setting up the watchers, and the event loop alone.  The loop\n"
+		"handles the active descriptors plus the writes.  The first run is slower\n"
+		"than the rest, it warms up the caches.\n"
 		"\n"
 		"Examples:\n"
 		"  bench                               100 socket pairs, one active\n"
 		"  bench -n 1000 -a 100                Many descriptors, few active\n"
 		"  bench -n 1000 -a 1000 -w 10000      All active, long chains\n"
 		"  bench -n 1000 -a 100 -t             Same as the second, with timers\n"
-		"  bench -n 1000 -a 100 -p             Same as the second, on pipes\n");
+		"  bench -n 1000 -a 100 -p             Same as the second, on pipes\n"
+		"  bench -n 1000 -a 100 -r 25          Same as the second, 25 runs\n");
 
 	return rc;
 }
@@ -179,7 +182,8 @@ int main(int argc, char **argv)
 	num_pipes = 100;
 	num_active = 1;
 	num_writes = num_pipes;
-	while ((c = getopt(argc, argv, ":a:hn:ptw:")) != -1) {
+	num_runs = 2;
+	while ((c = getopt(argc, argv, ":a:hn:pr:tw:")) != -1) {
 		switch (c) {
 		case 'a':
 			num_active = atoi(optarg);
@@ -194,6 +198,10 @@ int main(int argc, char **argv)
 
 		case 'p':
 			use_pipes = 1;
+			break;
+
+		case 'r':
+			num_runs = atoi(optarg);
 			break;
 
 		case 't':
@@ -216,8 +224,8 @@ int main(int argc, char **argv)
 		}
 	}
 
-	if (num_pipes < 1 || num_active < 1 || num_active > num_pipes || num_writes < 0) {
-		fprintf(stderr, "bench: need -n at least 1, -a from 1 to -n, and -w not negative\n");
+	if (num_pipes < 1 || num_active < 1 || num_active > num_pipes || num_writes < 0 || num_runs < 1) {
+		fprintf(stderr, "bench: need -n and -r at least 1, -a from 1 to -n, and -w not negative\n");
 		return 1;
 	}
 
@@ -262,7 +270,7 @@ int main(int argc, char **argv)
 			die("uev_io_init");
 	}
 
-	for (i = 0; i < 2; i++)
+	for (i = 0; i < num_runs; i++)
 		run_once(&ctx);
 
 	return 0;

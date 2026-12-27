@@ -4,10 +4,10 @@
 export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 
 %:
-	dh $@ --with autoreconf
+	dh $@
 
 override_dh_compress:
-	dh_compress -A -X.md
+	dh_compress -A -X.md -Xhtml
 
 override_dh_installchangelogs:
 	dh_installchangelogs ChangeLog.md

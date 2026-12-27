@@ -1,16 +1,16 @@
 Format: http://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: libuEv
 Upstream-Contact: troglobit@gmail.com
-Source: https.//github.com/troglobit/libuev/
+Source: https://github.com/troglobit/libuev/
 Comment: Debianized by upstream on Mon, Nov 28 2016 23:23:17 +0100
 
 Files: *
 Copyright: 2012 Flemming Madsen <flemming.madsen@madsensoft.dk>
-           2013-2021 Joachim Wiberg <troglobit@gmail.com>
+           2013-2026 Joachim Wiberg <troglobit@gmail.com>
 License: MIT
 
 Files: debian/*
-Copyright: 2016-2021 Joachim Wiberg <troglobit@gmail.com>
+Copyright: 2016-2026 Joachim Wiberg <troglobit@gmail.com>
 
 License: MIT
  Copyright (c) 2012       Flemming Madsen <flemming!madsen()madsensoft!dk>

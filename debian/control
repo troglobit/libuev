@@ -2,9 +2,8 @@ Source: libuev
 Section: libs
 Priority: optional
 Maintainer: Joachim Wiberg <troglobit@gmail.com>
-Build-Depends: debhelper (>= 10)
-Build-Depends-Indep: doxygen
-Standards-Version: 4.3.0
+Build-Depends: debhelper-compat (= 13), doxygen
+Standards-Version: 4.7.2
 Homepage: https://github.com/troglobit/libuev/
 Vcs-Browser: https://github.com/troglobit/libuev/
 Vcs-Git: https://github.com/troglobit/libuev.git
@@ -23,12 +22,9 @@ Description: static library, header files, and docs for libuev
  feature set and the small size impact of the library.
  .
  Experienced developers may appreciate libuEv is built on top of modern
- Linux APIs like epoll, eventfd, timerf, and signalfd.
+ Linux APIs like epoll, eventfd, timerfd, and signalfd.
 
 Package: libuev4
-Replaces: libuev, libuev2
-Conflicts: libuev, libuev2
-Provides: libuev, libuev2
 Architecture: any
 Depends: ${misc:Depends}, ${shlibs:Depends}
 Description: Lightweight event loop library for Linux

@@ -1,0 +1,10 @@
+Document: libuev
+Title: libuEv API Reference
+Author: Joachim Wiberg
+Abstract: Reference manual for libuEv, a small event loop for Linux
+ that wraps epoll, timerfd, signalfd, and eventfd.
+Section: Programming/C
+
+Format: HTML
+Index: /usr/share/doc/libuev-dev/html/index.html
+Files: /usr/share/doc/libuev-dev/html/*

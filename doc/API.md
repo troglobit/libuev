@@ -37,12 +37,13 @@ a time given in `time_t`, see `mktime()` et al.  Absolute timers are
 called cron timers and their callbacks get an `UEV_HUP` error event if
 the wall clock changes, either via NTP or user input.
 
-**NOTE:** On some systems, embedded in particular, `time_t` is a 32-bit
-  integer that wraps around in the year 2038.  A [GLIBC workaround][]
-  (`-D_TIME_BITS=64`) protects those systems, the libuEv `pkg-config`
-  file sets it for you.  musl libc has a 64-bit `time_t` on all systems
-  since v1.2.0.  With other, or older, C libraries it is strongly
-  recommended to use relative timers as often as possible.
+> [!NOTE]
+> On some systems, embedded in particular, `time_t` is a 32-bit integer
+> that wraps around in the year 2038.  A [GLIBC workaround][]
+> (`-D_TIME_BITS=64`) protects those systems, the libuEv `pkg-config`
+> file sets it for you.  musl libc has a 64-bit `time_t` on all systems
+> since v1.2.0.  With other, or older, C libraries it is strongly
+> recommended to use relative timers as often as possible.
 
 
 Event Loop
@@ -164,9 +165,10 @@ called, or recurring `epoll()` errors that are impossible to recover
 from should occur.  This is true for individual watchers as well, in
 particular signal and timer watchers which can fail in miserable ways.
 
-**Note:** libuEv handles many types of errors, stream close, or peer
-shutdowns internally, but also lets the callback run.  This is useful
-for stateful connections to be able to detect EOF.
+> [!NOTE]
+> libuEv handles many types of errors, stream close, or peer shutdowns
+> internally, but also lets the callback run.  This is useful for
+> stateful connections to be able to detect EOF.
 
 
 I/O Watchers
@@ -185,6 +187,11 @@ int uev_io_start    (uev_t *w);
 int uev_io_stop     (uev_t *w);
 ```
 
+> [!IMPORTANT]
+> Make sure to use non-blocking stream I/O!  Most hard to find bugs in
+> event driven applications are due to sockets and files being opened
+> in blocking mode.  Be careful out there!
+
 I/O watchers should check for `UEV_HUP` and `UEV_RDHUP`, preferably
 when handling any short `read()` or `write()` system calls.  A short
 read on a socket may be due to the remote end having performed a
@@ -197,13 +204,10 @@ When the other end of a pipe is closed with data still left to read you
 get `UEV_READ | UEV_HUP`.  Read that data in the same callback, the
 watcher is already stopped.
 
-**Note 1:** Make sure to use non-blocking stream I/O!  Most hard to find
-  bugs in event driven applications are due to sockets and files being
-  opened in blocking mode.  Be careful out there!
-
-**Note 2:** When closing a descriptor or socket, make sure to first stop
-  your watcher, if possible.  This will help prevent any nasty side
-  effects on your program.
+> [!TIP]
+> When closing a descriptor or socket, make sure to first stop your
+> watcher, if possible.  This will help prevent any nasty side effects
+> on your program.
 
 
 Timer Watchers
@@ -255,14 +259,15 @@ int uev_signal_stop (uev_t *w);                          /* Stop signal watcher 
 struct signalfd_siginfo *uev_signal_info(uev_t *w);
 ```
 
-**Note:** a certain amount of care is needed when dealing with APIs
-  that employ signalfd.  If your application use `system()` you replace
-  that with `fork()`, and then in the child, unblock all signals blocked
-  by your parent process, before you run `exec()`.  This because Linux
-  does not unblock signals for your children, and neither does most
-  (all?)  C-libraries.  See the [finit][6] project's implementation of
-  `run()` for an example of this.  For more details on this issue, see
-  [this article][4] at [lwn.net](http://lwn.net).
+> [!CAUTION]
+> A certain amount of care is needed when dealing with APIs that employ
+> signalfd.  If your application use `system()` you replace that with
+> `fork()`, and then in the child, unblock all signals blocked by your
+> parent process, before you run `exec()`.  This because Linux does not
+> unblock signals for your children, and neither does most (all?)
+> C-libraries.  See the [finit][6] project's implementation of `run()`
+> for an example of this.  For more details on this issue, see [this
+> article][4] at [lwn.net](http://lwn.net).
 
 
 Event Watchers

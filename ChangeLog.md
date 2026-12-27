@@ -149,8 +149,9 @@ Applications that use `pkg-config` will get these extra flags from the
 [v2.2.0][] - 2018-10-04
 -----------------------
 
-**NOTE:** You now have to explicitly include `sys/queue.h`, or provide a
-          local version of `queue.h`, if your application depends on it.
+> [!NOTE]
+> You now have to explicitly include `sys/queue.h`, or provide a local
+> version of `queue.h`, if your application depends on it.
 
 ### Changes
 - Replaced BSD `queue.h` doubly-linked lst API with own implementation.
